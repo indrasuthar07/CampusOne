@@ -49,5 +49,3 @@ npm run test:e2e
 ```
 
 Browser tests start both apps. Finish backend setup first and leave ports 8000 and 4173 free.
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the team workflow. Keep secrets out of Git; `docs/` stays local and is ignored.
