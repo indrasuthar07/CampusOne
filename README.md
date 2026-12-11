@@ -49,3 +49,6 @@ npm run test:e2e
 ```
 
 Browser tests start both apps. Finish backend setup first and leave ports 8000 and 4173 free.
+
+Database migrations and checks: [supabase/README.md](supabase/README.md).
+API shapes and generated types: [contracts/README.md](contracts/README.md). These define the next stages; business endpoints are not live yet.

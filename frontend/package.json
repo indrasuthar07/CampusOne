@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty false",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "types:api": "npm --prefix ../contracts run generate"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
