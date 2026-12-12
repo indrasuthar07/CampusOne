@@ -3,6 +3,7 @@ import { Link, Route, Routes } from 'react-router'
 import { ArrowRight, GraduationCap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { checkHealth } from '@/lib/api-client'
+import { DemoDashboard, DemoLogin } from './demo-auth'
 
 function StatusPage() {
   const [status, setStatus] = useState('Not checked yet.')
@@ -54,13 +55,15 @@ export default function App() {
       <header className="border-b bg-white">
         <nav aria-label="Main navigation" className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-5">
           <Link to="/" className="flex items-center gap-2 text-lg font-semibold"><GraduationCap className="text-emerald-800" aria-hidden="true" />CampusGuide</Link>
-          <Link to="/status" className="text-sm underline-offset-4 hover:underline">Setup status</Link>
+          <div className="flex gap-4"><Link to="/login" className="text-sm underline">Try demo</Link><Link to="/status" className="text-sm underline-offset-4 hover:underline">Setup status</Link></div>
         </nav>
       </header>
       <main id="main" className="mx-auto max-w-5xl px-6 py-12">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/status" element={<StatusPage />} />
+          <Route path="/login" element={<DemoLogin />} />
+          <Route path="/:role/dashboard" element={<DemoDashboard />} />
           <Route path="*" element={<section><h1 className="text-3xl font-semibold">Page not found</h1><Link to="/" className="mt-4 inline-block underline">Return home</Link></section>} />
         </Routes>
       </main>
