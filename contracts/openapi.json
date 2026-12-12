@@ -830,10 +830,16 @@
             "minLength": 1,
             "title": "Body",
             "type": "string"
+          },
+          "expected_revision": {
+            "minimum": 1.0,
+            "title": "Expected Revision",
+            "type": "integer"
           }
         },
         "required": [
-          "body"
+          "body",
+          "expected_revision"
         ],
         "title": "MessageCreate",
         "type": "object"
@@ -1994,6 +2000,11 @@
             "title": "Body",
             "type": "string"
           },
+          "expected_revision": {
+            "minimum": 1.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
           "visibility": {
             "default": "public",
             "enum": [
@@ -2005,7 +2016,8 @@
           }
         },
         "required": [
-          "body"
+          "body",
+          "expected_revision"
         ],
         "title": "StaffMessageCreate",
         "type": "object"
@@ -2208,7 +2220,7 @@
     }
   },
   "info": {
-    "description": "Design contract for Step 3. Only /health/live is implemented in the live API. All /api/v1 operations require verified bearer tokens and server-side authorization when implemented. Saved chat and ServiceNow endpoints are deferred.",
+    "description": "API contract. Health and the opt-in local demo request workflow are implemented. All /api/v1 operations require verified bearer tokens and server-side authorization when implemented. Saved chat and ServiceNow endpoints are deferred.",
     "title": "CampusGuide API contract",
     "version": "0.1.0"
   },
@@ -8665,7 +8677,7 @@
         "tags": [
           "Requests"
         ],
-        "x-implementation-status": "planned"
+        "x-implementation-status": "demo-only"
       }
     },
     "/api/v1/requests/me": {
@@ -8910,7 +8922,7 @@
         "tags": [
           "Requests"
         ],
-        "x-implementation-status": "planned"
+        "x-implementation-status": "demo-only"
       }
     },
     "/api/v1/requests/{request_id}": {
@@ -9125,12 +9137,12 @@
         "tags": [
           "Requests"
         ],
-        "x-implementation-status": "planned"
+        "x-implementation-status": "demo-only"
       }
     },
     "/api/v1/requests/{request_id}/assignment": {
       "patch": {
-        "description": "Admin with case access only; audit the transfer and enforce the expected revision.",
+        "description": "Staff with current department access; audit transfer and check the revision.",
         "operationId": "reassign",
         "parameters": [
           {
@@ -9351,7 +9363,7 @@
         "tags": [
           "Staff"
         ],
-        "x-implementation-status": "planned"
+        "x-implementation-status": "demo-only"
       }
     },
     "/api/v1/requests/{request_id}/events": {
@@ -9590,7 +9602,7 @@
         "tags": [
           "Requests"
         ],
-        "x-implementation-status": "planned"
+        "x-implementation-status": "demo-only"
       }
     },
     "/api/v1/requests/{request_id}/messages": {
@@ -9830,7 +9842,7 @@
         "tags": [
           "Requests"
         ],
-        "x-implementation-status": "planned"
+        "x-implementation-status": "demo-only"
       },
       "post": {
         "operationId": "reply",
@@ -10053,7 +10065,7 @@
         "tags": [
           "Requests"
         ],
-        "x-implementation-status": "planned"
+        "x-implementation-status": "demo-only"
       }
     },
     "/api/v1/requests/{request_id}/status": {
@@ -10279,7 +10291,7 @@
         "tags": [
           "Requests"
         ],
-        "x-implementation-status": "planned"
+        "x-implementation-status": "demo-only"
       }
     },
     "/api/v1/resources": {
@@ -11462,7 +11474,7 @@
         "tags": [
           "Staff"
         ],
-        "x-implementation-status": "planned"
+        "x-implementation-status": "demo-only"
       }
     },
     "/api/v1/staff/requests/{request_id}/messages": {
@@ -11701,7 +11713,7 @@
         "tags": [
           "Staff"
         ],
-        "x-implementation-status": "planned"
+        "x-implementation-status": "demo-only"
       },
       "post": {
         "operationId": "staff_reply",
@@ -11924,7 +11936,7 @@
         "tags": [
           "Staff"
         ],
-        "x-implementation-status": "planned"
+        "x-implementation-status": "demo-only"
       }
     },
     "/health/live": {
