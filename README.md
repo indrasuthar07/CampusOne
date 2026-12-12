@@ -1,8 +1,10 @@
 # CampusOne
 
-CampusGuide is a student support portal built with React and FastAPI. The basic app setup is ready; login, support requests and AI answers are still to come.
+CampusGuide is a student support portal built with React and FastAPI. The demo includes sample accounts, a service directory and short support guides.
 
 For the judge demo, open `/login` and choose a sample student, staff or admin account. Each gets its own workspace. Sign out to switch accounts. This is browser-only simulated authentication, not a security boundary; real authentication and backend authorization are still pending. Do not use real student data.
+
+As a student, browse Services, find Financial assistance and select Begin a request. You can review a sample enquiry without API keys. Nothing is sent or saved; staff delivery and tracking come next. Three categories are previews only, and university contact details are not configured.
 
 ## Run locally
 
