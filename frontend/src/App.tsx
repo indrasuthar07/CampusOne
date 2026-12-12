@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { checkHealth } from '@/lib/api-client'
 import { DemoDashboard, DemoLogin } from './demo-auth'
 import { PageBoundary } from './components/page-boundary'
+import { StaffPortal } from './request-workflow'
 
 const StudentPortal = lazy(() => import('./student-portal'))
 
@@ -69,7 +70,9 @@ export default function App() {
           <Route path="/status" element={<StatusPage />} />
           <Route path="/login" element={<DemoLogin />} />
           <Route path="/student/*" element={studentPage} />
-          <Route path="/staff/dashboard" element={<DemoDashboard role="staff" />} />
+          <Route path="/staff/*" element={<StaffPortal role="staff" />} />
+          <Route path="/staff-academics/*" element={<StaffPortal role="staff-academics" />} />
+          <Route path="/staff-hostel/*" element={<StaffPortal role="staff-hostel" />} />
           <Route path="/admin/dashboard" element={<DemoDashboard role="admin" />} />
           <Route path="*" element={<section><h1 className="text-3xl font-semibold">Page not found</h1><Link to="/" className="mt-4 inline-block underline">Return home</Link></section>} />
         </Routes>

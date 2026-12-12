@@ -7,7 +7,7 @@ export const primaryLink = 'inline-flex items-center justify-center rounded-lg b
 export const field = 'mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-base'
 
 export function PageHeading({ eyebrow, title, children }: { eyebrow: string; title: string; children?: ReactNode }) {
-  return <div className="mb-8"><p className="text-sm font-medium text-emerald-800">{eyebrow}</p><h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">{title}</h1>{children && <p className="mt-3 max-w-2xl leading-7 text-slate-600">{children}</p>}</div>
+  return <div className="mb-8"><p className="text-sm font-medium text-emerald-800">{eyebrow}</p><h1 className="mt-2 break-words text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">{title}</h1>{children && <p className="mt-3 max-w-2xl leading-7 text-slate-600">{children}</p>}</div>
 }
 
 export function Availability({ available }: { available: boolean }) {

@@ -1,9 +1,11 @@
-import { useState, type FormEvent } from 'react'
-import { Link, Navigate, NavLink, Route, Routes, useParams, useSearchParams } from 'react-router'
+import { useRef, useState, type FormEvent } from 'react'
+import { Link, Navigate, NavLink, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router'
 import { BookOpen, Compass, ArrowRight } from 'lucide-react'
 import { useDemoAuth } from './demo-session'
 import { categories, resources, services } from './data/directory'
 import { Availability, EmptyState, field, PageHeading, primaryLink, ServiceCard } from './components/portal'
+import { requestApi, serviceIds, type RequestDetail } from './lib/requests'
+import { RequestList, RequestPage as SavedRequestPage } from './request-workflow'
 
 function MissingPage() {
   return <section><PageHeading eyebrow="Student support" title="Page not found">This service or page is not in the demo directory.</PageHeading><Link className={primaryLink} to="/student/services">Browse services</Link></section>
@@ -18,7 +20,7 @@ function Dashboard() {
     </section>
     <div className="mb-10 grid gap-4 sm:grid-cols-2">
       <Link className="rounded-xl border bg-white p-6 hover:border-emerald-700" to="/student/resources"><BookOpen className="mb-3 text-emerald-800" aria-hidden="true" /><h2 className="font-semibold">Read before you request</h2><p className="mt-2 text-sm text-slate-600">Three short guides for the demonstration.</p></Link>
-      <section className="rounded-xl border bg-white p-6"><Compass className="mb-3 text-emerald-800" aria-hidden="true" /><h2 className="font-semibold">Request tracking comes next</h2><p className="mt-2 text-sm leading-6 text-slate-600">You can prepare a request today. Sending it to staff and tracking replies will be added in the next step.</p></section>
+      <Link to="/student/requests" className="rounded-xl border bg-white p-6 hover:border-emerald-700"><Compass className="mb-3 text-emerald-800" aria-hidden="true" /><h2 className="font-semibold">My requests</h2><p className="mt-2 text-sm leading-6 text-slate-600">Read staff replies, add information and follow your sample requests.</p></Link>
     </div>
     <h2 className="mb-4 text-2xl font-semibold">Start here</h2>
     <div className="grid gap-4 md:grid-cols-3">{services.filter(service => service.department).map(service => <ServiceCard key={service.slug} service={service} />)}</div>
@@ -92,12 +94,16 @@ function ResourceLibrary() {
 }
 
 function RequestPreparation() {
+  const navigate = useNavigate()
   const { slug } = useParams()
   const service = services.find(item => item.slug === slug)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [reviewing, setReviewing] = useState(false)
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const pending = useRef(false)
+  const submission = useRef<{ payload: string; key: string } | null>(null)
   if (!service) return <MissingPage />
   if (!service.department) return <><PageHeading eyebrow="Directory preview" title="Requests are not available">This service is not connected to a department.</PageHeading><Link className={primaryLink} to={`/student/services/${service.slug}`}>Back to service</Link></>
   function review(event: FormEvent) {
@@ -106,18 +112,30 @@ function RequestPreparation() {
     setError('')
     setReviewing(true)
   }
+  async function submit() {
+    if (!service || pending.current) return
+    const body = { service_id: serviceIds[service.slug], title: title.trim(), description: description.trim() }
+    const payload = JSON.stringify(body)
+    if (submission.current?.payload !== payload) submission.current = { payload, key: crypto.randomUUID() }
+    pending.current = true; setSubmitting(true); setError('')
+    try {
+      const result = await requestApi<RequestDetail>('student', '/requests', 'POST', body, submission.current.key)
+      navigate(`/student/requests/${result.id}`, { replace: true })
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Unable to submit your request.') }
+    finally { pending.current = false; setSubmitting(false) }
+  }
   return <>
     <Link className="mb-6 inline-block text-sm underline" to={`/student/services/${service.slug}`}>← Back to service</Link>
-    <PageHeading eyebrow={service.name} title={reviewing ? 'Review your sample request' : 'Prepare a request'}>Use fictional information only. This draft stays on this page and is cleared when you leave or reload. Nothing is sent to staff.</PageHeading>
+    <PageHeading eyebrow={service.name} title={reviewing ? 'Review your sample request' : 'Prepare a request'}>Use fictional information only. On submission, your selected service, subject, description and demo student identity are saved and shared with the assigned office. Unsubmitted drafts clear when you leave or reload.</PageHeading>
     <div className="max-w-2xl rounded-xl border bg-white p-6">
       <p className="mb-6 text-sm text-slate-600">Intended department: <strong className="text-slate-900">{service.department}</strong></p>
-      {reviewing ? <section aria-label="Request preview"><h2 className="break-words text-xl font-semibold">{title.trim()}</h2><p className="mt-4 whitespace-pre-wrap break-words leading-7">{description.trim()}</p><p role="status" className="mt-6 rounded-lg bg-amber-50 p-4 text-sm text-amber-950">Not submitted. Staff delivery and tracking will be added in the next step.</p><button className={`${primaryLink} mt-5`} onClick={() => setReviewing(false)}>Edit request</button></section> : <form onSubmit={review} className="space-y-5">
+      {reviewing ? <section aria-label="Request preview"><h2 className="break-words text-xl font-semibold">{title.trim()}</h2><p className="mt-4 whitespace-pre-wrap break-words leading-7">{description.trim()}</p><p role="status" className="mt-6 rounded-lg bg-amber-50 p-4 text-sm text-amber-950">Not submitted. Check these details before sending them to the demo office.</p><div className="mt-5 flex flex-wrap gap-4"><button className={primaryLink} disabled={submitting} onClick={() => void submit()}>{submitting ? 'Submitting…' : 'Submit sample request'}</button><button className="underline" disabled={submitting} onClick={() => setReviewing(false)}>Edit request</button></div></section> : <form onSubmit={review} className="space-y-5">
         <label className="block text-sm font-medium">Subject<input required maxLength={160} className={field} value={title} onChange={event => setTitle(event.target.value)} /></label>
         <label className="block text-sm font-medium">Description<textarea required maxLength={4000} rows={6} className={field} value={description} onChange={event => setDescription(event.target.value)} aria-describedby="request-help" /></label>
         <p id="request-help" className="text-sm leading-6 text-slate-600">Briefly explain the help you need. Do not enter passwords, bank details, medical records or real personal information.</p>
-        {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
         <button type="submit" className={primaryLink}>Review sample request</button>
       </form>}
+      {error && <p role="alert" className="mt-4 text-sm text-red-800">{error} If the response was lost, retrying these same details will not create a duplicate.</p>}
     </div>
   </>
 }
@@ -133,7 +151,7 @@ export default function StudentPortal() {
   if (account !== 'student') return <section><PageHeading eyebrow="Demo session" title="Access restricted">This sample account cannot open that workspace.</PageHeading><Link className="underline" to={`/${account}/dashboard`}>Return to your dashboard</Link></section>
   return <>
     <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b pb-5">
-      <nav aria-label="Student navigation" className="flex flex-wrap gap-2">{[['dashboard', 'Dashboard'], ['services', 'Services'], ['resources', 'Resources']].map(([path, label]) => <NavLink key={path} to={`/student/${path}`} className={({ isActive }) => `rounded-lg px-3 py-2 text-sm font-medium ${isActive ? 'bg-emerald-100 text-emerald-950' : 'text-slate-600 hover:bg-white'}`}>{label}</NavLink>)}</nav>
+      <nav aria-label="Student navigation" className="flex flex-wrap gap-2">{[['dashboard', 'Dashboard'], ['services', 'Services'], ['resources', 'Resources'], ['requests', 'My requests']].map(([path, label]) => <NavLink key={path} to={`/student/${path}`} className={({ isActive }) => `rounded-lg px-3 py-2 text-sm font-medium ${isActive ? 'bg-emerald-100 text-emerald-950' : 'text-slate-600 hover:bg-white'}`}>{label}</NavLink>)}</nav>
       <button className="text-sm underline" onClick={() => select(null)}>Sign out</button>
     </div>
     <p className="mb-6 text-xs leading-5 text-slate-500">Fictional university · Sample account · No live requests</p>
@@ -143,6 +161,8 @@ export default function StudentPortal() {
       <Route path="services/:slug" element={<ServiceDetail />} />
       <Route path="services/:slug/request" element={<RequestPage />} />
       <Route path="resources" element={<ResourceLibrary />} />
+      <Route path="requests" element={<RequestList account={account} />} />
+      <Route path="requests/:id" element={<SavedRequestPage account={account} />} />
       <Route path="*" element={<MissingPage />} />
     </Routes>
   </>

@@ -5,13 +5,15 @@ import { DemoSessionContext, useDemoAuth, type Account } from './demo-session'
 const accounts = {
   student: { name: 'Demo student', role: 'student', description: 'Browse support and track your requests.' },
   staff: { name: 'Finance staff', role: 'staff', description: 'Review requests assigned to the Finance Office.' },
+  'staff-academics': { name: 'Academic staff', role: 'staff', description: 'Review requests assigned to the Academic Office.' },
+  'staff-hostel': { name: 'Hostel staff', role: 'staff', description: 'Review requests assigned to the Hostel Office.' },
   admin: { name: 'Demo administrator', role: 'admin', description: 'Manage policies, services and department access.' },
 } as const
 const key = 'campusguide-demo-account'
 function readAccount(): Account | null {
   try {
     const value = sessionStorage.getItem(key)
-    return value === 'student' || value === 'staff' || value === 'admin' ? value : null
+    return value && Object.hasOwn(accounts, value) ? value as Account : null
   } catch { return null }
 }
 
