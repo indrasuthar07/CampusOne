@@ -1,12 +1,12 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
-import { Link, Navigate, useParams } from 'react-router'
+import { useState, type ReactNode } from 'react'
+import { Link, Navigate } from 'react-router'
+import { DemoSessionContext, useDemoAuth, type Account } from './demo-session'
 
 const accounts = {
   student: { name: 'Demo student', role: 'student', description: 'Browse support and track your requests.' },
   staff: { name: 'Finance staff', role: 'staff', description: 'Review requests assigned to the Finance Office.' },
   admin: { name: 'Demo administrator', role: 'admin', description: 'Manage policies, services and department access.' },
 } as const
-type Account = keyof typeof accounts
 const key = 'campusguide-demo-account'
 function readAccount(): Account | null {
   try {
@@ -14,7 +14,6 @@ function readAccount(): Account | null {
     return value === 'student' || value === 'staff' || value === 'admin' ? value : null
   } catch { return null }
 }
-const Context = createContext<{ account: Account | null; select: (account: Account | null) => void } | null>(null)
 
 export function DemoAuthProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<Account | null>(readAccount)
@@ -25,13 +24,7 @@ export function DemoAuthProvider({ children }: { children: ReactNode }) {
     } catch { /* The demo still works in memory if browser storage is blocked. */ }
     setAccount(value)
   }
-  return <Context.Provider value={{ account, select }}>{children}</Context.Provider>
-}
-
-function useDemoAuth() {
-  const context = useContext(Context)
-  if (!context) throw new Error('DemoAuthProvider is missing')
-  return context
+  return <DemoSessionContext.Provider value={{ account, select }}>{children}</DemoSessionContext.Provider>
 }
 
 export function DemoLogin() {
@@ -49,9 +42,8 @@ export function DemoLogin() {
   </section>
 }
 
-export function DemoDashboard() {
+export function DemoDashboard({ role }: { role: 'staff' | 'admin' }) {
   const { account, select } = useDemoAuth()
-  const { role } = useParams()
   if (!account) return <Navigate to="/login" replace />
   if (role !== account) return <section className="rounded-xl border bg-white p-8">
     <h1 className="text-3xl font-semibold">Access restricted</h1>
