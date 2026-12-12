@@ -2,6 +2,8 @@
 
 CampusGuide is a student support portal built with React and FastAPI. The basic app setup is ready; login, support requests and AI answers are still to come.
 
+For the judge demo, open `/login` and choose a sample student, staff or admin account. Each gets its own workspace. Sign out to switch accounts. This is browser-only simulated authentication, not a security boundary; real authentication and backend authorization are still pending. Do not use real student data.
+
 ## Run locally
 
 You need Node.js 24.15.0 and [uv](https://docs.astral.sh/uv/getting-started/installation/). No API keys are needed yet.
