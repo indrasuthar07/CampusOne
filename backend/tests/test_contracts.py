@@ -118,7 +118,12 @@ def test_contract_auth_errors_pagination_and_upload():
             identifiers.append(operation["operationId"])
             if path.startswith("/api/v1"):
                 assert operation["security"] == [{"HTTPBearer": []}]
-                assert operation["x-implementation-status"] == "planned"
+                expected = (
+                    "demo-only"
+                    if path.startswith(("/api/v1/requests", "/api/v1/staff/requests"))
+                    else "planned"
+                )
+                assert operation["x-implementation-status"] == expected
                 assert {"401", "403", "404", "409", "422", "429"} <= operation["responses"].keys()
                 assert operation["responses"]["422"]["content"]["application/json"]["schema"] == {
                     "$ref": "#/components/schemas/ErrorResponse"

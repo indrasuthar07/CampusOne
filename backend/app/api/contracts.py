@@ -112,7 +112,7 @@ def update_status(request_id: UUID, body: s.StatusUpdate):
 
 @router.patch("/requests/{request_id}/assignment", response_model=s.RequestDetail, tags=["Staff"])
 def reassign(request_id: UUID, body: s.AssignmentUpdate):
-    """Admin with case access only; audit the transfer and enforce the expected revision."""
+    """Staff with current department access; audit transfer and check the revision."""
     contract_only()
 
 

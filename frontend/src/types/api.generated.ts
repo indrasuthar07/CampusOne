@@ -499,7 +499,7 @@ export interface paths {
         head?: never;
         /**
          * Reassign
-         * @description Admin with case access only; audit the transfer and enforce the expected revision.
+         * @description Staff with current department access; audit transfer and check the revision.
          */
         patch: operations["reassign"];
         trace?: never;
@@ -1029,6 +1029,8 @@ export interface components {
         MessageCreate: {
             /** Body */
             body: string;
+            /** Expected Revision */
+            expected_revision: number;
         };
         /** NextStep */
         NextStep: {
@@ -1481,6 +1483,8 @@ export interface components {
         StaffMessageCreate: {
             /** Body */
             body: string;
+            /** Expected Revision */
+            expected_revision: number;
             /**
              * Visibility
              * @default public
