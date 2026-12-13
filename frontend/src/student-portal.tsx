@@ -3,7 +3,8 @@ import { Link, Navigate, NavLink, Route, Routes, useNavigate, useParams, useSear
 import { ArrowRight, BookOpen, Bot, Compass } from 'lucide-react'
 import { useDemoAuth } from './demo-session'
 import { categories, resources, services } from './data/directory'
-import { Availability, EmptyState, field, PageHeading, primaryLink, ServiceCard } from './components/portal'
+import { Availability, EmptyState, PageHeading, ServiceCard } from './components/portal'
+import { field, primaryLink } from './components/portalStyles'
 import { requestApi, serviceIds, type RequestDetail } from './lib/requests'
 import { RequestList, RequestPage as SavedRequestPage } from './request-workflow'
 

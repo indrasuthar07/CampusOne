@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, Route, Routes, useParams } from 'react-router'
 import { useDemoAuth, type Account } from './demo-session'
-import { field, PageHeading, primaryLink } from './components/portal'
+import { PageHeading } from './components/portal'
+import { field, primaryLink } from './components/portalStyles'
 import {
   allPages,
   departments,
