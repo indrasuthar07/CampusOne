@@ -5,7 +5,6 @@ import {
   Bot,
   Compass,
   GraduationCap,
-  LogIn,
   ShieldCheck,
 } from 'lucide-react'
 import { useDemoAuth } from '@/demo-session'
@@ -63,32 +62,25 @@ export function AppShell({ children, sidebarExtra, fullHeight = false }: AppShel
               </div>
             </div>
 
-            <div>
-              <p className="mb-1.5 hidden px-3 text-[10px] font-semibold tracking-wider text-[#9B9A97] uppercase lg:block">
-                Department Workflow
-              </p>
-              <div className="flex gap-1.5 overflow-x-auto lg:flex-col">
-                <NavLink
-                  to={account ? `/${account}/dashboard` : '/login'}
-                  className={navClass}
-                >
-                  <Compass className="size-3.5 shrink-0" aria-hidden="true" />
-                  {account ? 'Active Workspace' : 'Service & Staff Demo'}
-                </NavLink>
-                {!account && (
-                  <NavLink to="/login" className={navClass}>
-                    <LogIn className="size-3.5 shrink-0" aria-hidden="true" />
-                    Try demo
-                  </NavLink>
-                )}
-              </div>
-            </div>
-
             {sidebarExtra}
           </nav>
         </div>
 
         <div className="mt-4 hidden space-y-2 border-t border-[#EAEAEA] pt-4 text-[11px] text-[#787774] lg:block">
+          <div className="flex items-center justify-between px-1">
+            <Link
+              to={account ? `/${account}/dashboard` : '/login'}
+              className="inline-flex items-center gap-1.5 hover:text-[#111111] hover:underline"
+            >
+              <Compass className="size-3" aria-hidden="true" />
+              {account ? 'Workflow Workspace' : 'Service & Staff Demo'}
+            </Link>
+            {account && (
+              <span className="rounded bg-[#EFECE6] px-1.5 py-0.5 text-[10px] font-medium text-[#57534E]">
+                {account}
+              </span>
+            )}
+          </div>
           <div className="flex items-center justify-between px-1">
             <Link
               to="/status"
@@ -97,11 +89,6 @@ export function AppShell({ children, sidebarExtra, fullHeight = false }: AppShel
               <Activity className="size-3" aria-hidden="true" />
               Setup status
             </Link>
-            {account && (
-              <span className="rounded bg-[#EFECE6] px-1.5 py-0.5 text-[10px] font-medium text-[#57534E]">
-                {account}
-              </span>
-            )}
           </div>
           <p className="px-1 text-[10px] text-[#9B9A97]">CampusGuide Demo University</p>
         </div>

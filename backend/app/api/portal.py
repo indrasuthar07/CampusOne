@@ -8,9 +8,9 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from app.db import get_connection
-from app.rag.chat import EnrichedChatResponse, answer_student_question
+from app.rag.chat import EnrichedChatResponse, PortalChatInput, answer_student_question
 from app.rag.ingest import IngestResult, ingest_policy_document
-from app.schemas.contracts import Category, ChatInput
+from app.schemas.contracts import Category
 from app.services.portal_service import (
     AdminDocumentItem,
     AdminOverviewResponse,
@@ -63,7 +63,7 @@ def get_services() -> list[ServiceDirectoryItem]:
 
 
 @router.post("/chat", response_model=EnrichedChatResponse)
-def post_chat(payload: ChatInput) -> EnrichedChatResponse:
+def post_chat(payload: PortalChatInput) -> EnrichedChatResponse:
     with get_connection() as conn:
         return answer_student_question(conn, payload)
 

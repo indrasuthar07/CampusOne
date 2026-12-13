@@ -96,13 +96,13 @@ export function RequestDraftModal({
       aria-modal="true"
       aria-labelledby="draft-modal-title"
     >
-      <div className="cg-enter max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-[#EAEAEA] bg-white p-6">
-        <div className="flex items-start justify-between gap-4 border-b border-[#EAEAEA] pb-4">
+      <div className="cg-enter max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-[#EAEAEA] bg-white p-5 sm:p-6">
+        <div className="flex items-start justify-between gap-4 border-b border-[#EAEAEA] pb-3.5">
           <div>
             <p className="text-[11px] font-medium tracking-wider text-[#2B593F] uppercase">
               Consent-based specialized request
             </p>
-            <h2 id="draft-modal-title" className="font-editorial mt-1 text-2xl text-[#111111]">
+            <h2 id="draft-modal-title" className="font-editorial mt-0.5 text-xl text-[#111111] sm:text-2xl">
               Review &amp; send to campus office
             </h2>
           </div>
@@ -116,7 +116,7 @@ export function RequestDraftModal({
           </button>
         </div>
 
-        <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-[#EFE2B8] bg-[#FBF3DB] p-3.5 text-xs leading-relaxed text-[#6E4900]">
+        <div className="mt-3 flex items-start gap-2.5 rounded-lg border border-[#EFE2B8] bg-[#FBF3DB] p-3 text-xs leading-relaxed text-[#6E4900]">
           <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <p>
             <strong>You stay in control.</strong> CampusGuide drafted this from your conversation,
@@ -125,7 +125,7 @@ export function RequestDraftModal({
         </div>
 
         {loading && (
-          <div className="mt-5 rounded-lg border border-[#EAEAEA] bg-[#FBFBFA] p-6 text-sm text-[#787774]">
+          <div className="mt-4 rounded-lg border border-[#EAEAEA] bg-[#FBFBFA] p-5 text-sm text-[#787774]">
             Drafting structured email and matching department representative…
           </div>
         )}
@@ -137,11 +137,11 @@ export function RequestDraftModal({
         )}
 
         {draft && (
-          <div className="mt-5 space-y-4">
-            <div className="rounded-lg border border-[#EAEAEA] bg-[#FBFBFA] p-4">
+          <div className="mt-4 space-y-3.5">
+            <div className="rounded-lg border border-[#EAEAEA] bg-[#FBFBFA] p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-[11px] font-medium tracking-wider text-[#787774] uppercase">
+                  <p className="text-[10px] font-medium tracking-wider text-[#787774] uppercase">
                     Matched representative
                   </p>
                   <p className="mt-0.5 text-sm font-semibold text-[#111111]">
@@ -153,7 +153,7 @@ export function RequestDraftModal({
                   {draft.representative.email}
                 </span>
               </div>
-              <div className="mt-2.5 flex flex-wrap items-center gap-4 text-xs text-[#57534E]">
+              <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-[#57534E]">
                 <span className="inline-flex items-center gap-1.5">
                   <MapPin className="size-3.5 text-[#787774]" aria-hidden="true" />
                   {draft.representative.location}
@@ -172,7 +172,7 @@ export function RequestDraftModal({
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 maxLength={160}
-                className="mt-1.5 w-full rounded-md border border-[#E5E4DF] bg-white px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E4DF] bg-white px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
               />
             </div>
 
@@ -182,10 +182,13 @@ export function RequestDraftModal({
               </label>
               <textarea
                 id="draft-body"
-                rows={8}
+                rows={7}
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
-                className="mt-1.5 w-full rounded-md border border-[#E5E4DF] bg-white px-3 py-2.5 text-sm leading-relaxed text-[#2F3437] focus:border-[#111111] focus:outline-none"
+                data-gramm="false"
+                data-gramm_editor="false"
+                data-enable-grammarly="false"
+                className="mt-1 w-full rounded-md border border-[#E5E4DF] bg-white px-3 py-2 text-sm leading-relaxed text-[#2F3437] focus:border-[#111111] focus:outline-none"
               />
             </div>
 

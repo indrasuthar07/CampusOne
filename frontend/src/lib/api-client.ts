@@ -1,7 +1,7 @@
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/$/, '')
 
 export type Category = 'finance' | 'academics' | 'hostel' | 'wellbeing' | 'careers' | 'it_admin'
-export type LanguageCode = 'en' | 'hi' | 'hinglish'
+export type LanguageCode = 'auto' | 'en' | 'hi' | 'hinglish'
 export type RequestStatus =
   | 'submitted'
   | 'in_progress'

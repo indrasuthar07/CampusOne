@@ -42,7 +42,7 @@ class EmailDraftRequest(BaseModel):
     summary: str = Field(min_length=3, max_length=6000)
     service_id: UUID | None = None
     student_name: str = Field(default="Maya Patel", min_length=1, max_length=120)
-    language: Literal["en", "hi", "hinglish"] = "en"
+    language: Literal["auto", "en", "hi", "hinglish"] = "auto"
 
 
 class EmailDraftResponse(BaseModel):
@@ -230,6 +230,10 @@ def draft_email_request(
         else "Pick the single best matching service_id from the list."
     )
     lang_note = {
+        "auto": (
+            "Write the subject and email_body in clear, respectful English "
+            "(matching the student's language if non-English)."
+        ),
         "en": "Write the subject and email_body in clear, respectful English.",
         "hi": (
             "Write the subject and email_body in polite Hindi/English "
@@ -239,11 +243,16 @@ def draft_email_request(
     }[payload.language]
 
     system_instruction = (
-        "You help a first-year university student draft a concise, polite, structured "
+        "You help a first-year university student draft a concise, polite, well-formatted "
         "support email to a campus department representative. "
         f"{lang_note} {target_hint} "
-        "Do not invent student ID numbers or claim a request is already approved. "
-        "Keep placeholders like [Student ID] if needed so the student can review before sending."
+        "Format `email_body` with clean blank-line paragraph breaks (\\n\\n): "
+        "1) Greeting line (e.g. 'Dear Dr. Arjun Mehta,'), "
+        "2) Brief opening introducing Maya Patel ([Student ID]) and the situation, "
+        "3) Clear bullet points ('- ...') or short paragraph stating the request, "
+        "4) Polite closing + sign-off ('Best regards,\\nMaya Patel\\n[Student ID]'). "
+        "Never put the entire email into one single paragraph. "
+        "Do not invent student ID numbers or claim a request is already approved."
     )
     prompt = (
         f"Student Name: {payload.student_name}\n"

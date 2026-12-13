@@ -24,7 +24,6 @@ import {
   type Citation,
   type EnrichedChatResponse,
   type HistoryMessage,
-  type LanguageCode,
   type PortalRequestItem,
   type ServiceDirectoryItem,
 } from '@/lib/api-client'
@@ -79,7 +78,6 @@ const STATUS_STYLES: Record<string, string> = {
 
 export function StudentWorkspace() {
   const [tab, setTab] = useState<StudentTab>('assistant')
-  const [language, setLanguage] = useState<LanguageCode>('en')
   const [question, setQuestion] = useState('')
   const [sending, setSending] = useState(false)
   const [turns, setTurns] = useState<ConversationTurn[]>([])
@@ -134,7 +132,7 @@ export function StudentWorkspace() {
 
     setTurns((prev) => [...prev, { id: turnId, question: trimmed }])
     try {
-      const response = await sendChatQuery(trimmed, language, history)
+      const response = await sendChatQuery(trimmed, 'auto', history)
       setTurns((prev) => prev.map((t) => (t.id === turnId ? { ...t, response } : t)))
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unable to reach CampusGuide assistant.'
@@ -181,36 +179,38 @@ export function StudentWorkspace() {
         <button
           type="button"
           onClick={() => setTab('assistant')}
-          className={`cg-press flex items-center justify-between rounded-md px-3 py-2 text-left text-xs font-medium whitespace-nowrap ${
+          className={`cg-press flex items-center justify-between rounded-md px-3 py-2 text-left text-xs whitespace-nowrap ${
             tab === 'assistant'
-              ? 'bg-[#111111] text-white'
-              : 'text-[#57534E] hover:bg-[#EFECE6] hover:text-[#111111]'
+              ? 'bg-[#EAE8E1] font-semibold text-[#111111]'
+              : 'font-medium text-[#57534E] hover:bg-[#EFECE6] hover:text-[#111111]'
           }`}
         >
           <span className="flex items-center gap-2">
-            <MessageSquare className="size-3.5" aria-hidden="true" />
-            Chat &amp; Action Plan
+            <MessageSquare
+              className={`size-3.5 ${tab === 'assistant' ? 'text-[#2B593F]' : ''}`}
+              aria-hidden="true"
+            />
+            Chat &amp; Support
           </span>
         </button>
 
         <button
           type="button"
           onClick={() => setTab('directory')}
-          className={`cg-press flex items-center justify-between rounded-md px-3 py-2 text-left text-xs font-medium whitespace-nowrap ${
+          className={`cg-press flex items-center justify-between rounded-md px-3 py-2 text-left text-xs whitespace-nowrap ${
             tab === 'directory'
-              ? 'bg-[#111111] text-white'
-              : 'text-[#57534E] hover:bg-[#EFECE6] hover:text-[#111111]'
+              ? 'bg-[#EAE8E1] font-semibold text-[#111111]'
+              : 'font-medium text-[#57534E] hover:bg-[#EFECE6] hover:text-[#111111]'
           }`}
         >
           <span className="flex items-center gap-2">
-            <Building2 className="size-3.5" aria-hidden="true" />
+            <Building2
+              className={`size-3.5 ${tab === 'directory' ? 'text-[#2B593F]' : ''}`}
+              aria-hidden="true"
+            />
             Campus Reps
           </span>
-          <span
-            className={`ml-2 rounded-full px-1.5 py-0.5 text-[10px] ${
-              tab === 'directory' ? 'bg-white/20 text-white' : 'bg-[#EFECE6] text-[#57534E]'
-            }`}
-          >
+          <span className="ml-2 rounded-full bg-white/80 px-1.5 py-0.5 text-[10px] font-medium text-[#57534E]">
             {services.length}
           </span>
         </button>
@@ -221,21 +221,20 @@ export function StudentWorkspace() {
             setTab('requests')
             reloadRequests()
           }}
-          className={`cg-press flex items-center justify-between rounded-md px-3 py-2 text-left text-xs font-medium whitespace-nowrap ${
+          className={`cg-press flex items-center justify-between rounded-md px-3 py-2 text-left text-xs whitespace-nowrap ${
             tab === 'requests'
-              ? 'bg-[#111111] text-white'
-              : 'text-[#57534E] hover:bg-[#EFECE6] hover:text-[#111111]'
+              ? 'bg-[#EAE8E1] font-semibold text-[#111111]'
+              : 'font-medium text-[#57534E] hover:bg-[#EFECE6] hover:text-[#111111]'
           }`}
         >
           <span className="flex items-center gap-2">
-            <FileText className="size-3.5" aria-hidden="true" />
+            <FileText
+              className={`size-3.5 ${tab === 'requests' ? 'text-[#2B593F]' : ''}`}
+              aria-hidden="true"
+            />
             Submitted Emails
           </span>
-          <span
-            className={`ml-2 rounded-full px-1.5 py-0.5 text-[10px] ${
-              tab === 'requests' ? 'bg-white/20 text-white' : 'bg-[#EFECE6] text-[#57534E]'
-            }`}
-          >
+          <span className="ml-2 rounded-full bg-white/80 px-1.5 py-0.5 text-[10px] font-medium text-[#57534E]">
             {requests.length}
           </span>
         </button>
@@ -265,29 +264,28 @@ export function StudentWorkspace() {
       {tab === 'assistant' && (
         <main id="main" className="flex min-h-0 flex-1 overflow-hidden">
           <div className="flex min-w-0 flex-1 flex-col">
-            <div className="flex-1 overflow-y-auto px-4 py-8 sm:px-8">
+            <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-8 sm:py-6">
               {turns.length === 0 ? (
-                <div className="cg-enter mx-auto flex max-w-2xl flex-col justify-center py-6 sm:py-12">
+                <div className="cg-enter mx-auto flex max-w-2xl flex-col justify-center py-2 sm:py-5">
                   <p className="text-[11px] font-medium tracking-wider text-[#2B593F] uppercase">
-                    Verified university support · Neon pgvector
+                    Verified university support · Policy-grounded
                   </p>
-                  <h1 className="font-editorial mt-2 text-3xl font-normal text-[#111111] sm:text-4xl">
+                  <h1 className="font-editorial mt-1.5 text-3xl font-normal text-[#111111] sm:text-4xl">
                     How can we help you today, Maya?
                   </h1>
-                  <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#787774]">
+                  <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#787774]">
                     Ask anything about financial aid, wellbeing, academic extensions, or housing.
-                    Every answer is grounded in published university policies with inspectable
-                    sources—never guessed.
+                    Every answer is grounded in published university policies—never guessed.
                   </p>
 
-                  <div className="mt-8 grid gap-3 sm:grid-cols-2">
+                  <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
                     {SCENARIO_CARDS.map((item) => (
                       <button
                         key={item.title}
                         type="button"
                         disabled={sending}
                         onClick={() => void askQuestion(item.prompt)}
-                        className="cg-press group flex flex-col justify-between rounded-lg border border-[#EAEAEA] bg-white p-4 text-left hover:border-[#C9C8C3] hover:shadow-[0_2px_8px_rgba(0,0,0,0.03)]"
+                        className="cg-press group flex flex-col justify-between rounded-lg border border-[#EAEAEA] bg-white p-3.5 text-left hover:border-[#C9C8C3] hover:shadow-[0_2px_8px_rgba(0,0,0,0.03)]"
                       >
                         <div>
                           <span
@@ -295,12 +293,12 @@ export function StudentWorkspace() {
                           >
                             {item.tag}
                           </span>
-                          <p className="mt-2.5 text-sm font-medium text-[#111111]">{item.title}</p>
+                          <p className="mt-2 text-sm font-medium text-[#111111]">{item.title}</p>
                           <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#787774]">
                             {item.prompt}
                           </p>
                         </div>
-                        <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-medium text-[#787774] group-hover:text-[#111111]">
+                        <span className="mt-2.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#787774] group-hover:text-[#111111]">
                           Ask CampusGuide
                           <ArrowRight className="size-3" aria-hidden="true" />
                         </span>
@@ -309,7 +307,7 @@ export function StudentWorkspace() {
                   </div>
                 </div>
               ) : (
-                <div className="mx-auto max-w-3xl space-y-8 pb-6">
+                <div className="mx-auto max-w-3xl space-y-8 pb-8">
                   {turns.map((turn) => (
                     <article key={turn.id} className="cg-enter space-y-5">
                       <div className="flex justify-end">
@@ -355,44 +353,22 @@ export function StudentWorkspace() {
 
                           <MarkdownText content={turn.response.chat.answer} />
 
-                          {turn.response.chat.next_steps.length > 0 && (
-                            <div className="rounded-lg border border-[#EAEAEA] bg-white p-4">
-                              <h3 className="text-[11px] font-semibold tracking-wider text-[#2B593F] uppercase">
-                                Immediate Action Plan
-                              </h3>
-                              <ol className="mt-3 space-y-2.5">
-                                {turn.response.chat.next_steps.map((step, i) => (
-                                  <li
-                                    key={i}
-                                    className="flex items-start gap-3 text-sm leading-relaxed text-[#2F3437]"
-                                  >
-                                    <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[#111111] font-mono text-[11px] font-medium text-white">
-                                      {i + 1}
-                                    </span>
-                                    <div className="flex-1">
-                                      <span>{step.text}</span>
-                                      <span className="ml-1.5 font-mono text-[11px] text-[#2B593F]">
-                                        [{step.citation_ids.join(', ')}]
-                                      </span>
-                                    </div>
-                                  </li>
-                                ))}
-                              </ol>
-                            </div>
-                          )}
-
                           {turn.response.chat.citations.length > 0 && (
                             <div>
                               <p className="text-[11px] font-medium tracking-wider text-[#787774] uppercase">
-                                Sources (click to inspect excerpt)
+                                Verified Sources (click to inspect excerpt)
                               </p>
                               <div className="mt-2 flex flex-wrap gap-1.5">
                                 {turn.response.chat.citations.map((cit) => {
                                   const selected = activeCitation?.chunk_id === cit.chunk_id
+                                  const chipLabel = cit.section
+                                    ? `${cit.section}`
+                                    : cit.title
                                   return (
                                     <button
                                       key={cit.id}
                                       type="button"
+                                      title={`${cit.title}${cit.section ? ` · ${cit.section}` : ''}`}
                                       onClick={() => setActiveCitation(selected ? null : cit)}
                                       className={`cg-press inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs ${
                                         selected
@@ -400,9 +376,9 @@ export function StudentWorkspace() {
                                           : 'border-[#EAEAEA] bg-white text-[#2F3437] hover:border-[#C9C8C3]'
                                       }`}
                                     >
-                                      <BookOpen className="size-3" aria-hidden="true" />
+                                      <BookOpen className="size-3 shrink-0" aria-hidden="true" />
                                       <span className="font-mono text-[11px]">{cit.id}</span>
-                                      <span className="max-w-[200px] truncate">{cit.title}</span>
+                                      <span className="max-w-[240px] truncate">{chipLabel}</span>
                                     </button>
                                   )
                                 })}
@@ -466,10 +442,10 @@ export function StudentWorkspace() {
               )}
             </div>
 
-            <div className="border-t border-[#EAEAEA] bg-[#FBFBFA] px-4 py-3 sm:px-8">
+            <div className="bg-[#FBFBFA] px-4 pt-2 pb-4 sm:px-8">
               <form
                 onSubmit={handleFormSubmit}
-                className="mx-auto max-w-3xl rounded-xl border border-[#E5E4DF] bg-white p-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] focus-within:border-[#111111]"
+                className="mx-auto max-w-3xl rounded-xl border border-[#DFDDD6] bg-white p-2.5 shadow-[0_2px_8px_rgba(0,0,0,0.04)] focus-within:border-[#111111]"
               >
                 <textarea
                   id="student-question"
@@ -478,28 +454,17 @@ export function StudentWorkspace() {
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
                   onKeyDown={handleComposerKeyDown}
+                  data-gramm="false"
+                  data-gramm_editor="false"
+                  data-enable-grammarly="false"
                   placeholder="Ask about hostel fees, wellbeing triage, extensions, or campus support…"
                   className="w-full resize-none border-0 bg-transparent px-1.5 py-1 text-sm text-[#111111] placeholder:text-[#9B9A97] focus:outline-none"
                 />
 
-                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#F4F3EF] pt-2">
-                  <div className="flex items-center gap-1">
-                    <span className="mr-1 text-[11px] text-[#787774]">Reply in:</span>
-                    {(['en', 'hi', 'hinglish'] as const).map((lang) => (
-                      <button
-                        key={lang}
-                        type="button"
-                        onClick={() => setLanguage(lang)}
-                        className={`rounded px-2 py-0.5 text-[11px] font-medium transition ${
-                          language === lang
-                            ? 'bg-[#111111] text-white'
-                            : 'text-[#57534E] hover:bg-[#F4F3EF]'
-                        }`}
-                      >
-                        {lang === 'en' ? 'English' : lang === 'hi' ? 'हिन्दी' : 'Hinglish'}
-                      </button>
-                    ))}
-                  </div>
+                <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-[#F4F3EF] pt-2">
+                  <span className="text-[11px] text-[#9B9A97]">
+                    Ask in any language · Answers stay grounded in verified campus policies
+                  </span>
 
                   <div className="flex items-center gap-2.5">
                     <span className="hidden items-center gap-1 text-[11px] text-[#9B9A97] sm:inline-flex">
@@ -741,7 +706,7 @@ export function StudentWorkspace() {
         open={draftTarget !== null}
         summary={draftTarget?.summary ?? ''}
         serviceId={draftTarget?.serviceId ?? null}
-        language={language}
+        language="auto"
         onClose={() => setDraftTarget(null)}
         onSubmitted={(created) => {
           setDraftTarget(null)

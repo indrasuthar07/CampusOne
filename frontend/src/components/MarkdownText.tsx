@@ -35,6 +35,35 @@ function renderInline(text: string): ReactNode[] {
   return tokens
 }
 
+function collectListItems(
+  lines: string[],
+  startIndex: number,
+  itemRegex: RegExp,
+): { items: string[]; nextIndex: number } {
+  const items: string[] = []
+  let idx = startIndex
+  while (idx < lines.length) {
+    const line = lines[idx].trim()
+    if (itemRegex.test(line)) {
+      items.push(line.replace(itemRegex, ''))
+      idx += 1
+      continue
+    }
+    if (line === '') {
+      let peek = idx + 1
+      while (peek < lines.length && lines[peek].trim() === '') {
+        peek += 1
+      }
+      if (peek < lines.length && itemRegex.test(lines[peek].trim())) {
+        idx = peek
+        continue
+      }
+    }
+    break
+  }
+  return { items, nextIndex: idx }
+}
+
 export function MarkdownText({
   content,
   compact = false,
@@ -78,15 +107,12 @@ export function MarkdownText({
 
     // Unordered list (- or *)
     if (/^[-*]\s+/.test(trimmed)) {
-      const items: string[] = []
-      while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
-        items.push(lines[i].trim().replace(/^[-*]\s+/, ''))
-        i += 1
-      }
+      const { items, nextIndex } = collectListItems(lines, i, /^[-*]\s+/)
+      i = nextIndex
       blocks.push(
         <ul
           key={`ul-${i}`}
-          className="list-disc space-y-1.5 pl-5 text-[#2F3437] marker:text-[#787774]"
+          className="list-disc space-y-2 pl-5 text-[#2F3437] marker:text-[#787774]"
         >
           {items.map((item, idx) => (
             <li key={idx} className="leading-relaxed">
@@ -99,16 +125,16 @@ export function MarkdownText({
     }
 
     // Ordered list (1. 2. ...)
-    if (/^\d+\.\s+/.test(trimmed)) {
-      const items: string[] = []
-      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
-        items.push(lines[i].trim().replace(/^\d+\.\s+/, ''))
-        i += 1
-      }
+    const orderedStart = trimmed.match(/^(\d+)\.\s+/)
+    if (orderedStart) {
+      const startNumber = Number(orderedStart[1])
+      const { items, nextIndex } = collectListItems(lines, i, /^\d+\.\s+/)
+      i = nextIndex
       blocks.push(
         <ol
           key={`ol-${i}`}
-          className="list-decimal space-y-1.5 pl-5 text-[#2F3437] marker:font-medium marker:text-[#787774]"
+          start={startNumber}
+          className="list-decimal space-y-2.5 pl-5 text-[#2F3437] marker:font-medium marker:text-[#787774]"
         >
           {items.map((item, idx) => (
             <li key={idx} className="leading-relaxed">
