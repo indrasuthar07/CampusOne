@@ -2,43 +2,26 @@
 
 **One campus. One place for support.**
 
-CampusGuide is an intelligent university self-service support portal built with **React**, **FastAPI**, **Neon PostgreSQL (`pgvector` + `tsvector`)**, and **Gemini**. It helps first-year students navigate fragmented campus support through policy-grounded answers, inspectable citations, immediate action plans, and consent-based specialized requests routed to department representatives.
+CampusGuide is a university support portal built with **React**, **FastAPI**, **PostgreSQL (`pgvector` + `tsvector`)**, and **Gemini**. It combines two complementary workflows:
 
-> **Demo boundary:** The current prototype uses a simulated 2-role switcher (`Student` and `Admin`) stored in `sessionStorage` so you can walk through both sides without auth friction. Production JWT verification, RLS access policies, and live ServiceNow queue sync are scoped for post-MVP hardening (see [implementation-plan-v2.md](implementation-plan-v2.md)). Do not enter real student personal data.
+1. **AI Support Assistant & Dynamic Knowledge Portal (`/assistant` & `/knowledge-admin`):**
+   - **Hybrid RAG with verifiable citations:** `pgvector` + PostgreSQL `tsvector` full-text search (RRF) with `gemini-2.5-flash` structured outputs, inspectable policy excerpts, `insufficient_evidence` abstention, and multilingual replies (`English`, `हिन्दी`, `Hinglish`).
+   - **Department Representatives & Consent-Based Email/Request Drafting:** Directory of 6 campus support offices with representative email, room location, and office hours. AI drafts an editable request/email that students can copy, open in mail, or submit & track (`CG-YYYY-NNNN`).
+   - **Dynamic Knowledge Base & Metadata Visibility (Admin):** Upload `.md`/`.txt`/`.pdf` or paste policies with slug-based version superseding, semantic conflict detection ($\ge 0.88$ cosine similarity), validity expiry, and metadata-only demand signals (`support_topic_signals`).
+2. **Classic Directory & Multi-Department Staff Request Workflow (`/login`, `/student/*`, `/staff/*`):**
+   - Demo service directory, static reading guides, and student-to-staff atomic request queues (`submitted -> in_progress -> waiting_on_student -> resolved -> closed`) backed by SQL functions in [202612120005_request_workflow.sql](supabase/migrations/202612120005_request_workflow.sql).
 
----
-
-## Key Capabilities
-
-- **Hybrid RAG with Verifiable Citations:** Combines `pgvector` cosine similarity and PostgreSQL `tsvector` full-text search via Reciprocal Rank Fusion (RRF), answering with `gemini-2.5-flash` structured outputs, server-side citation verification, and `insufficient_evidence` abstention when policies don't cover a question.
-- **Multilingual Replies:** Supports **English**, **हिन्दी (Hindi)**, and **Hinglish** from the chat composer.
-- **Dynamic Lifecycle-Aware Knowledge Base (Admin):**
-  - Supports `.md`, `.txt`, `.pdf`, or pasted Markdown policy uploads.
-  - **Slug-based version superseding** atomically archives prior versions and embeds new chunks.
-  - **Semantic conflict detection** flags high-overlap uploads ($\ge 0.88$ cosine similarity) so admins choose *Supersede & Archive* or *Keep Separate* rather than silently overwriting policies.
-  - Filters retrieval to `published` and non-expired (`valid_until`) policy versions.
-- **Department Representatives & Consent-Based Request Drafting:**
-  - Directory of 6 campus support offices with representative name, role, email, room location, and office hours.
-  - AI drafts an editable email/request matched to the right office—students can **Copy Email**, **Open in Mail (`mailto:`)**, or **Submit & Track (`CG-YYYY-NNNN`)** inside **My Requests**.
-- **University Visibility (Admin):** Aggregates metadata-only topic demand and coverage-gap signals (`support_topic_signals`) alongside incoming routed student requests without retaining private chat transcripts.
+> **Demo boundary:** Both portals use demo/fictional identities rather than production SSO/JWT auth. Do not enter real student personal data.
 
 ---
 
-## Tech Stack
+## Run Locally
 
-- **Frontend:** React 19, TypeScript, Vite 8, React Router 8, Tailwind CSS 4
-- **Backend:** Python 3.12 (`uv`), FastAPI, Pydantic v2, `google-genai` (`gemini-2.5-flash`, `gemini-embedding-001`), `psycopg` + `psycopg_pool`, `pypdf`
-- **Database:** Neon PostgreSQL (`pgvector` + GIN `tsvector` full-text search)
+You need **Node.js 24.x** and **[uv](https://docs.astral.sh/uv/getting-started/installation/)**.
 
----
+### Option A — AI Assistant + Neon (`pgvector` + Gemini)
 
-## Local Setup & Run
-
-You need **Node.js 24.x**, **[uv](https://docs.astral.sh/uv/getting-started/installation/)**, a **Neon PostgreSQL** connection string, and a **Gemini API key**.
-
-### 1. Configure Environment Variables
-
-In `backend/.env`:
+Set `backend/.env`:
 
 ```env
 APP_ENV=development
@@ -48,15 +31,13 @@ DATABASE_URL=postgresql://...your_neon_pooled_url...
 DATABASE_URL_UNPOOLED=postgresql://...your_neon_direct_url...
 ```
 
-In `frontend/.env.local`:
+Set `frontend/.env.local`:
 
 ```env
 VITE_API_BASE_URL=http://localhost:8000
 ```
 
-### 2. Install Dependencies, Apply Schema & Seed Knowledge Base
-
-From the repository root (`CampusOne/`):
+Sync dependencies, apply migrations & seed the 6 policy documents:
 
 ```powershell
 cd backend
@@ -66,31 +47,31 @@ uv run --project backend python scripts/apply_neon_schema.py
 uv run --project backend python scripts/seed_knowledge_base.py
 ```
 
-And install frontend dependencies:
+Start backend and frontend:
 
 ```powershell
-cd frontend
-npm ci
-```
-
-### 3. Run Both Apps
-
-**Terminal 1 — Backend (`http://localhost:8000`):**
-```powershell
+# Terminal 1
 cd backend
 uv run uvicorn app.main:app --reload --port 8000 --no-access-log
-```
 
-**Terminal 2 — Frontend (`http://localhost:5173`):**
-```powershell
+# Terminal 2
 cd frontend
+npm ci
 npm run dev
 ```
 
 Open [http://localhost:5173](http://localhost:5173):
-- **`/student/dashboard`** — Student Support Assistant, Campus Directory, Consent-Based Request/Email Drafts, and My Requests tracker.
-- **`/admin/dashboard`** — Dynamic Knowledge Base (try **Load sample v2 update** with [hostel-fee-and-hardship-policy-v2.md](data/sample_documents/updates/hostel-fee-and-hardship-policy-v2.md) to demo live conflict detection & version superseding) and Visibility & Requests.
-- **`/status`** — Verifies live FastAPI + Neon Postgres + `pgvector` connectivity (`/health/live` and `/health/db`).
+- **`/assistant`** — Student AI Support Assistant, Campus Directory, Consent-Based Drafts & My Requests.
+- **`/knowledge-admin`** — Admin Dynamic Knowledge Base (try **Load sample v2 update**) & Visibility Dashboard.
+- **`/status`** — Checks live FastAPI + Neon Postgres + `pgvector` connectivity.
+
+### Option B — Classic Student/Staff Workflow Demo (Docker Postgres)
+
+```powershell
+uv run --project backend python scripts/demo_database.py
+```
+
+Set `DEMO_WORKFLOW_ENABLED=true` and `DATABASE_URL=postgresql://postgres@127.0.0.1:54329/campusguide` in `backend/.env`, then visit `/login` to choose Student or Finance/Academic/Hostel Staff.
 
 ---
 
@@ -99,9 +80,10 @@ Open [http://localhost:5173](http://localhost:5173):
 From `backend/`:
 
 ```sh
-uv run ruff check . ../scripts
-uv run ruff format --check . ../scripts
+uv run ruff check --config pyproject.toml . ../scripts
+uv run ruff format --check --config pyproject.toml . ../scripts
 uv run pytest -q
+uv run python ../scripts/export_openapi.py --check
 ```
 
 From `frontend/`:
@@ -112,11 +94,4 @@ npm run typecheck
 npm run build
 ```
 
----
-
-## Project Documentation
-
-- Current roadmap & architecture: [implementation-plan-v2.md](implementation-plan-v2.md)
-- Original multi-team engineering plan: [implementation-plan.md](implementation-plan.md)
-- Database notes & schema: [supabase/README.md](supabase/README.md)
-- Design-time OpenAPI contract spec: [contracts/README.md](contracts/README.md)
+Database migrations & checks: [supabase/README.md](supabase/README.md) · Design contracts: [contracts/README.md](contracts/README.md) · v2 Roadmap: [implementation-plan-v2.md](implementation-plan-v2.md).

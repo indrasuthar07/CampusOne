@@ -12,7 +12,7 @@ def build_openapi() -> dict:
         title="CampusGuide API contract",
         version="0.1.0",
         description=(
-            "Design contract for Step 3. Only /health/live is implemented in the live API. "
+            "API contract. Health and the opt-in local demo request workflow are implemented. "
             "All /api/v1 operations require verified bearer tokens and server-side authorization "
             "when implemented. Saved chat and ServiceNow endpoints are deferred."
         ),
@@ -28,7 +28,11 @@ def build_openapi() -> dict:
     for path, operations in schema["paths"].items():
         for operation in operations.values():
             operation["x-implementation-status"] = (
-                "implemented" if path == "/health/live" else "planned"
+                "implemented"
+                if path == "/health/live"
+                else "demo-only"
+                if path.startswith(("/api/v1/requests", "/api/v1/staff/requests"))
+                else "planned"
             )
             for code, response in operation["responses"].items():
                 headers = response.setdefault("headers", {})

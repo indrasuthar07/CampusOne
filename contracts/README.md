@@ -2,7 +2,7 @@
 
 `openapi.json` is generated from the Pydantic models and design-time FastAPI routes in `backend/app/`. `frontend/src/types/api.generated.ts` is generated from that file.
 
-These contracts describe future endpoints. Only `/health/live` is live today. The contract router is deliberately not mounted in `app.main`; its handlers cannot return fake success. Authentication, data access and workflow transactions belong to the following implementation stages.
+Health and the opt-in local request workflow are implemented. Other routes are planned. The contract router is not mounted in `app.main`; implemented request routes live in `app/api/requests.py`. The generated contract marks them `demo-only` because identity is still simulated.
 
 ## Regenerate
 
@@ -26,8 +26,8 @@ the Vite application keeps its existing TypeScript 7 toolchain.
 
 ## Rules shared by endpoints
 
-- `/api/v1` requires a verified bearer token. Roles come from protected server data, never submitted JSON. A token in the contract is not an authentication implementation.
-- Students see their own requests. Staff need the staff role and membership in the assigned department. Sensitive requests additionally require `can_access_sensitive`. Admins do not automatically get request-body access. Reassignment needs admin plus authorized case access.
+- Real deployment requires verified bearer tokens. The local demo instead accepts fixed, public sample selectors such as `demo-student` and `demo-staff`. This is not authentication. Demo routes require `DEMO_WORKFLOW_ENABLED=true` and refuse production mode. Roles and memberships are read from the database, never from submitted request JSON.
+- Students see their own requests. Staff need the staff role and membership in the assigned department. Sensitive requests additionally require `can_access_sensitive`. Admins do not automatically get request-body access. For this demo, staff in the current office may transfer an open request to another active office; access moves with the request, including internal notes.
 - Admin-prefixed routes require admin. All signed-in roles may read permitted resources and ask questions. Request creation/drafting and `/requests/me` require student.
 - `/requests/{id}/messages` and `/events` contain public entries only. Internal notes use the staff message routes; public event schemas cannot represent an internal note.
 - Lists use `limit` (1–100, default 20), `offset` (0–10000, default 0) and `has_more`. Requests sort by `(created_at DESC, id DESC)`; messages/events by `request_revision ASC`; directory/admin lists by `(created_at ASC, id ASC)`; versions by version number descending. Offset pagination may shift as records are added; refresh lists after mutations. It is not a snapshot cursor.

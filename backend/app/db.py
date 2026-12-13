@@ -20,7 +20,7 @@ def init_pool(settings: Settings) -> ConnectionPool | None:
     if _pool is None:
         _pool = ConnectionPool(
             conninfo=dsn,
-            min_size=1,
+            min_size=0,
             max_size=5,
             kwargs={"connect_timeout": 10},
             open=True,

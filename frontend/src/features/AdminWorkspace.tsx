@@ -9,10 +9,8 @@ import {
   FileUp,
   GraduationCap,
   Inbox,
-  LogOut,
   RefreshCw,
 } from 'lucide-react'
-import { useDemoAuth } from '@/lib/auth'
 import {
   archiveDocumentVersion,
   fetchAdminDocuments,
@@ -47,7 +45,6 @@ Applications are reviewed within **24 business hours**, and hostel fee holds are
 - **Location:** Student Services Hub, Block A, Room 204 (Mon–Fri, 09:00–17:00)`
 
 export function AdminWorkspace() {
-  const { select } = useDemoAuth()
   const navigate = useNavigate()
 
   const [tab, setTab] = useState<AdminTab>('knowledge')
@@ -161,8 +158,7 @@ export function AdminWorkspace() {
   }
 
   function switchRole(role: 'student' | 'admin') {
-    select(role)
-    navigate(`/${role}/dashboard`)
+    navigate(role === 'student' ? '/assistant' : '/knowledge-admin')
   }
 
   return (
@@ -256,17 +252,9 @@ export function AdminWorkspace() {
             <Link to="/status" className="hover:text-[#111111] hover:underline">
               Setup status
             </Link>
-            <button
-              type="button"
-              onClick={() => {
-                select(null)
-                navigate('/login')
-              }}
-              className="inline-flex items-center gap-1 hover:text-[#111111]"
-            >
-              <LogOut className="size-3" aria-hidden="true" />
-              Sign out
-            </button>
+            <Link to="/login" className="hover:text-[#111111] hover:underline">
+              Staff workflow
+            </Link>
           </div>
         </div>
       </aside>

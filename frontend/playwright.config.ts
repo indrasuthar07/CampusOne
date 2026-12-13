@@ -9,7 +9,7 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     {
-      command: 'uv run --locked uvicorn app.main:app --port 8000 --no-access-log',
+      command: 'uv run --locked python ../scripts/run_demo_test_api.py',
       cwd: '../backend',
       url: 'http://localhost:8000/health/live',
       reuseExistingServer: false,

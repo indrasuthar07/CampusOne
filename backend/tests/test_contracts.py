@@ -118,7 +118,12 @@ def test_contract_auth_errors_pagination_and_upload():
             identifiers.append(operation["operationId"])
             if path.startswith("/api/v1"):
                 assert operation["security"] == [{"HTTPBearer": []}]
-                assert operation["x-implementation-status"] == "planned"
+                expected = (
+                    "demo-only"
+                    if path.startswith(("/api/v1/requests", "/api/v1/staff/requests"))
+                    else "planned"
+                )
+                assert operation["x-implementation-status"] == expected
                 assert {"401", "403", "404", "409", "422", "429"} <= operation["responses"].keys()
                 assert operation["responses"]["422"]["content"]["application/json"]["schema"] == {
                     "$ref": "#/components/schemas/ErrorResponse"
@@ -136,8 +141,10 @@ def test_contract_auth_errors_pagination_and_upload():
 
 def test_live_portal_routes_are_mounted():
     with TestClient(create_app()) as client:
+        assert client.get("/api/v1/services").status_code == 404
         paths = client.get("/openapi.json").json()["paths"]
-        assert "/api/v1/services" in paths
-        assert "/api/v1/chat" in paths
-        assert "/api/v1/requests" in paths
-        assert "/api/v1/admin/documents/ingest" in paths
+        assert "/api/v1/services" not in paths
+        assert "/api/v1/portal/services" in paths
+        assert "/api/v1/portal/chat" in paths
+        assert "/api/v1/portal/requests" in paths
+        assert "/api/v1/portal/admin/documents/ingest" in paths

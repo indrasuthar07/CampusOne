@@ -30,7 +30,7 @@ from app.services.portal_service import (
     update_admin_request,
 )
 
-router = APIRouter(prefix="/api/v1", tags=["portal"])
+router = APIRouter(prefix="/api/v1/portal", tags=["portal"])
 
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 

@@ -9,7 +9,6 @@ import {
   Clock,
   FileText,
   GraduationCap,
-  LogOut,
   Mail,
   MapPin,
   MessageSquare,
@@ -20,7 +19,6 @@ import {
   X,
 } from 'lucide-react'
 import { MarkdownText } from '@/components/MarkdownText'
-import { useDemoAuth } from '@/lib/auth'
 import {
   fetchMyRequests,
   fetchServices,
@@ -82,7 +80,6 @@ const STATUS_STYLES: Record<string, string> = {
 }
 
 export function StudentWorkspace() {
-  const { select } = useDemoAuth()
   const navigate = useNavigate()
 
   const [tab, setTab] = useState<StudentTab>('assistant')
@@ -164,8 +161,7 @@ export function StudentWorkspace() {
   }
 
   function switchRole(role: 'student' | 'admin') {
-    select(role)
-    navigate(`/${role}/dashboard`)
+    navigate(role === 'student' ? '/assistant' : '/knowledge-admin')
   }
 
   return (
@@ -280,17 +276,9 @@ export function StudentWorkspace() {
             <Link to="/status" className="hover:text-[#111111] hover:underline">
               Setup status
             </Link>
-            <button
-              type="button"
-              onClick={() => {
-                select(null)
-                navigate('/login')
-              }}
-              className="inline-flex items-center gap-1 hover:text-[#111111]"
-            >
-              <LogOut className="size-3" aria-hidden="true" />
-              Sign out
-            </button>
+            <Link to="/login" className="hover:text-[#111111] hover:underline">
+              Staff workflow
+            </Link>
           </div>
         </div>
       </aside>
@@ -308,16 +296,9 @@ export function StudentWorkspace() {
             >
               Switch to Admin
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                select(null)
-                navigate('/login')
-              }}
-              className="text-[#787774]"
-            >
-              Sign out
-            </button>
+            <Link to="/" className="text-[#787774]">
+              Home
+            </Link>
           </div>
         </div>
 

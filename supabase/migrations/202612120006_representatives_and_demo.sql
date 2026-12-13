@@ -1,4 +1,4 @@
--- Migration 0005: Department representatives, document slugs for dynamic versioning,
+-- Migration 0006: Department representatives, document slugs for dynamic versioning,
 -- metadata-only demand signals, and demo Student/Admin accounts.
 begin;
 
@@ -35,6 +35,12 @@ create table if not exists public.support_topic_signals (
 create index if not exists support_topic_signals_created_idx
   on public.support_topic_signals(created_at desc);
 
+-- Keep default-deny RLS consistent with migrations 0001-0004 and constraints.sql.
+alter table public.department_representatives enable row level security;
+alter table public.support_topic_signals enable row level security;
+revoke all on public.department_representatives, public.support_topic_signals
+  from public, anon, authenticated;
+
 -- Seed demo identities (Student + Admin) idempotently.
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-000000000101'),
@@ -52,6 +58,7 @@ insert into public.user_roles (user_id, role) values
 on conflict do nothing;
 
 -- Ensure all 6 departments exist so every support track has a representative.
+-- Note: accepts_requests remains untouched on existing services so constraints.sql stays valid.
 insert into public.departments (id, slug, name) values
   ('10000000-0000-4000-8000-000000000004', 'wellbeing', 'Student Wellbeing & Counselling'),
   ('10000000-0000-4000-8000-000000000005', 'careers', 'Careers & Placements Office'),
@@ -59,25 +66,16 @@ insert into public.departments (id, slug, name) values
 on conflict do nothing;
 
 update public.services
-set department_id = '10000000-0000-4000-8000-000000000004',
-    accepts_requests = true,
-    description = 'Confidential wellbeing triage, peer support, and urgent counselling referrals.',
-    eligibility = 'All enrolled students. Urgent cases are prioritised within 24 hours.'
-where slug = 'mental-wellbeing';
+set department_id = '10000000-0000-4000-8000-000000000004'
+where slug = 'mental-wellbeing' and department_id is null;
 
 update public.services
-set department_id = '10000000-0000-4000-8000-000000000005',
-    accepts_requests = true,
-    description = 'Internship guidance, CV reviews, and part-time campus job support.',
-    eligibility = 'All enrolled undergraduate and postgraduate students.'
-where slug = 'career-support';
+set department_id = '10000000-0000-4000-8000-000000000005'
+where slug = 'career-support' and department_id is null;
 
 update public.services
-set department_id = '10000000-0000-4000-8000-000000000006',
-    accepts_requests = true,
-    description = 'Campus ID cards, portal access, transcripts, and enrolment verification.',
-    eligibility = 'All active students.'
-where slug = 'it-administration';
+set department_id = '10000000-0000-4000-8000-000000000006'
+where slug = 'it-administration' and department_id is null;
 
 -- Seed Department Representatives (Name, Role, Email, Location, Office Hours).
 insert into public.department_representatives

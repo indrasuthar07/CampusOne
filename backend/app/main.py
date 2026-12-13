@@ -96,6 +96,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             close_pool()
 
     app = FastAPI(title="CampusGuide API", version="0.1.0", lifespan=lifespan)
+    app.state.settings = settings
+    if settings.demo_workflow_enabled:
+        if settings.app_env == "production":
+            raise ValueError("Demo identity must not be enabled in production")
+        from app.api.requests import router as request_router
+
+        app.include_router(request_router)
 
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException) -> JSONResponse:

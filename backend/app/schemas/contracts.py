@@ -151,6 +151,7 @@ class RequestDetail(RequestSummary):
 
 class MessageCreate(Model):
     body: Text
+    expected_revision: Revision
 
 
 class StaffMessageCreate(MessageCreate):

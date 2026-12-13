@@ -245,7 +245,7 @@ export async function checkDbHealth(): Promise<DbHealth> {
 }
 
 export function fetchServices(): Promise<ServiceDirectoryItem[]> {
-  return apiJson('/api/v1/services')
+  return apiJson('/api/v1/portal/services')
 }
 
 export function sendChatQuery(
@@ -253,7 +253,7 @@ export function sendChatQuery(
   language: LanguageCode,
   history: HistoryMessage[],
 ): Promise<EnrichedChatResponse> {
-  return apiJson('/api/v1/chat', {
+  return apiJson('/api/v1/portal/chat', {
     method: 'POST',
     body: JSON.stringify({ question, language, history }),
   })
@@ -264,7 +264,7 @@ export function createEmailDraft(payload: {
   service_id?: string | null
   language?: LanguageCode
 }): Promise<EmailDraftResponse> {
-  return apiJson('/api/v1/request-drafts', {
+  return apiJson('/api/v1/portal/request-drafts', {
     method: 'POST',
     body: JSON.stringify(payload),
   })
@@ -276,36 +276,36 @@ export function submitStudentRequest(payload: {
   description: string
   sensitive?: boolean
 }): Promise<PortalRequestItem> {
-  return apiJson('/api/v1/requests', {
+  return apiJson('/api/v1/portal/requests', {
     method: 'POST',
     body: JSON.stringify(payload),
   })
 }
 
 export function fetchMyRequests(): Promise<PortalRequestItem[]> {
-  return apiJson('/api/v1/requests/me')
+  return apiJson('/api/v1/portal/requests/me')
 }
 
 export function fetchAdminOverview(): Promise<AdminOverviewResponse> {
-  return apiJson('/api/v1/admin/requests')
+  return apiJson('/api/v1/portal/admin/requests')
 }
 
 export function updateAdminRequest(
   requestId: string,
   payload: { status: RequestStatus; resolution?: string; reply_message?: string },
 ): Promise<PortalRequestItem> {
-  return apiJson(`/api/v1/admin/requests/${requestId}`, {
+  return apiJson(`/api/v1/portal/admin/requests/${requestId}`, {
     method: 'PATCH',
     body: JSON.stringify(payload),
   })
 }
 
 export function fetchAdminDocuments(): Promise<AdminDocumentItem[]> {
-  return apiJson('/api/v1/admin/documents')
+  return apiJson('/api/v1/portal/admin/documents')
 }
 
 export async function ingestAdminDocument(formData: FormData): Promise<IngestResponse> {
-  const response = await fetch(`${apiBaseUrl}/api/v1/admin/documents/ingest`, {
+  const response = await fetch(`${apiBaseUrl}/api/v1/portal/admin/documents/ingest`, {
     method: 'POST',
     body: formData,
   })
@@ -326,7 +326,7 @@ export function archiveDocumentVersion(
   documentId: string,
   versionId: string,
 ): Promise<{ status: string }> {
-  return apiJson(`/api/v1/admin/documents/${documentId}/versions/${versionId}/archive`, {
+  return apiJson(`/api/v1/portal/admin/documents/${documentId}/versions/${versionId}/archive`, {
     method: 'POST',
   })
 }
