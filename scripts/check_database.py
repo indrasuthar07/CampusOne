@@ -14,7 +14,9 @@ IMAGE = "pgvector/pgvector@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c269
 
 
 def run(*args: str, sql: str | None = None) -> str:
-    result = subprocess.run(args, input=sql, text=True, capture_output=True, check=False)
+    result = subprocess.run(
+        args, input=sql, text=True, encoding="utf-8", capture_output=True, check=False
+    )
     if result.returncode:
         raise RuntimeError(result.stderr or result.stdout)
     return result.stdout

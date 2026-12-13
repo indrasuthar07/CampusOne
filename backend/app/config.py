@@ -3,12 +3,12 @@ from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-ROOT_ENV_LOCAL = Path(__file__).resolve().parents[3] / ".env.local"
+ROOT_ENV_LOCAL = Path(__file__).resolve().parents[2] / ".env.local"
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=(str(ROOT_ENV_LOCAL), str(Path(__file__).resolve().parents[2] / ".env")),
+        env_file=(str(ROOT_ENV_LOCAL), str(Path(__file__).resolve().parents[1] / ".env")),
         extra="ignore",
     )
 

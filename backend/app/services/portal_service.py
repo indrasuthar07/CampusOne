@@ -598,6 +598,8 @@ def update_admin_request(
             if payload.resolution and payload.resolution.strip()
             else existing_resolution
         )
+        if payload.status not in (RequestStatus.RESOLVED, RequestStatus.CLOSED):
+            next_resolution = None
         cur.execute(
             """
             UPDATE public.support_requests

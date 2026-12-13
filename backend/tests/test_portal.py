@@ -256,3 +256,41 @@ def test_invalid_expiry_does_not_publish(database_url, embeddings):
             "Policy text.",
             valid_until=datetime.now(UTC) - timedelta(days=1),
         )
+
+
+def test_admin_upload_and_archive_api(client, embeddings):
+    response = client.post(
+        BASE + "/admin/documents/ingest",
+        headers=ADMIN,
+        data={
+            "title": "API policy " + uuid4().hex,
+            "category": "finance",
+            "content_text": "Students can request a fee deferral.",
+            "force_create_separate": "true",
+        },
+    )
+    assert response.status_code == 200
+    policy = response.json()
+    assert policy["status"] == "published"
+    status = client.get(BASE + f"/sources/{policy['version_id']}", headers=STUDENT)
+    assert status.json()["current"] is True
+    archived = client.post(
+        BASE + f"/admin/documents/{policy['document_id']}/versions/{policy['version_id']}/archive",
+        headers=ADMIN,
+    )
+    assert archived.status_code == 200
+    assert (
+        client.get(BASE + f"/sources/{policy['version_id']}", headers=STUDENT).json()["current"]
+        is False
+    )
+
+
+def test_database_failure_is_sanitized(client, monkeypatch):
+    def unavailable(*args):
+        raise RuntimeError("private-database-password")
+
+    monkeypatch.setattr("app.api.portal.get_connection", unavailable)
+    response = client.get(BASE + "/services", headers=STUDENT)
+    assert response.status_code == 500
+    assert "private-database-password" not in response.text
+    assert response.json()["error"]["request_id"]
