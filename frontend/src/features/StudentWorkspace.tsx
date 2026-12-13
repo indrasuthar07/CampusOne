@@ -19,6 +19,7 @@ import { AppShell } from '@/components/AppShell'
 import { MarkdownText } from '@/components/MarkdownText'
 import {
   fetchMyRequests,
+  fetchSourceStatus,
   fetchServices,
   sendChatQuery,
   type Citation,
@@ -48,11 +49,11 @@ const SCENARIO_CARDS = [
       'I cannot afford my hostel fees this month. Is there any financial assistance available?',
   },
   {
-    tag: 'Wellbeing · Urgent',
+    tag: 'Academics',
     tagStyle: 'bg-[#FBF3DB] text-[#8A5A00]',
-    title: 'Counselling wait & coursework stress',
+    title: 'Need more time for an assignment',
     prompt:
-      'I am overwhelmed with assignments and anxiety, and counselling has a 3-week wait. What immediate support can I get today?',
+      'What documents do I need to request an assignment extension?',
   },
   {
     tag: 'Academics & Jobs',
@@ -83,6 +84,7 @@ export function StudentWorkspace() {
   const [question, setQuestion] = useState('')
   const [sending, setSending] = useState(false)
   const [turns, setTurns] = useState<ConversationTurn[]>([])
+  const [sourceStatus, setSourceStatus] = useState('Checking current policy…')
   const [activeCitation, setActiveCitation] = useState<Citation | null>(null)
   const [services, setServices] = useState<ServiceDirectoryItem[]>([])
   const [requests, setRequests] = useState<PortalRequestItem[]>([])
@@ -96,12 +98,29 @@ export function StudentWorkspace() {
   const feedEndRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
+    if (!activeCitation) return
+    let active = true
+    const check = () => fetchSourceStatus(activeCitation.document_version_id).then(status => {
+      if (active) setSourceStatus(status.current ? 'Current published policy' : 'This source is no longer current. Ask again for updated guidance.')
+    }).catch(() => { if (active) setSourceStatus('Could not check whether this source is current.') })
+    void check()
+    window.addEventListener('focus', check)
+    return () => { active = false; window.removeEventListener('focus', check) }
+  }, [activeCitation])
+
+  useEffect(() => {
+    const refresh = () => { void fetchMyRequests().then(setRequests).catch(() => setBannerMessage('Request refresh failed. Try again.')) }
+    window.addEventListener('focus', refresh)
+    return () => window.removeEventListener('focus', refresh)
+  }, [])
+
+  useEffect(() => {
     fetchServices()
       .then(setServices)
-      .catch(() => setServices([]))
+      .catch(() => setBannerMessage('Cannot load the directory. Check the connection and refresh.'))
     fetchMyRequests()
       .then(setRequests)
-      .catch(() => setRequests([]))
+      .catch(() => setBannerMessage('Cannot refresh requests. Previous results are still shown.'))
   }, [])
 
   useEffect(() => {
@@ -112,7 +131,7 @@ export function StudentWorkspace() {
     setLoadingRequests(true)
     fetchMyRequests()
       .then(setRequests)
-      .catch(() => setRequests([]))
+      .catch(() => setBannerMessage('Cannot refresh requests. Previous results are still shown.'))
       .finally(() => setLoadingRequests(false))
   }
 
@@ -229,7 +248,7 @@ export function StudentWorkspace() {
         >
           <span className="flex items-center gap-2">
             <FileText className="size-3.5" aria-hidden="true" />
-            Submitted Emails
+            My Requests
           </span>
           <span
             className={`ml-2 rounded-full px-1.5 py-0.5 text-[10px] ${
@@ -269,7 +288,7 @@ export function StudentWorkspace() {
               {turns.length === 0 ? (
                 <div className="cg-enter mx-auto flex max-w-2xl flex-col justify-center py-6 sm:py-12">
                   <p className="text-[11px] font-medium tracking-wider text-[#2B593F] uppercase">
-                    Verified university support · Neon pgvector
+                    Fictional university · Demo policies
                   </p>
                   <h1 className="font-editorial mt-2 text-3xl font-normal text-[#111111] sm:text-4xl">
                     How can we help you today, Maya?
@@ -321,7 +340,7 @@ export function StudentWorkspace() {
                       {!turn.response && !turn.error && (
                         <div className="flex items-center gap-2.5 text-xs text-[#787774]">
                           <span className="size-2 animate-pulse rounded-full bg-[#2B593F]" />
-                          Searching verified policies in Neon pgvector &amp; preparing your action
+                          Searching current policies &amp; preparing your action
                           plan…
                         </div>
                       )}
@@ -338,14 +357,14 @@ export function StudentWorkspace() {
                             {turn.response.chat.outcome === 'answered' ? (
                               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF3EC] px-2.5 py-0.5 text-[11px] font-medium text-[#2B593F]">
                                 <CheckCircle2 className="size-3" aria-hidden="true" />
-                                Policy-Verified
+                                Policy sources included
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF3DB] px-2.5 py-0.5 text-[11px] font-medium text-[#8A5A00]">
                                 <AlertTriangle className="size-3" aria-hidden="true" />
                                 {turn.response.chat.outcome === 'insufficient_evidence'
                                   ? 'Insufficient Policy Evidence · Abstained'
-                                  : 'Conflicting Sources'}
+                                  : turn.response.chat.outcome === 'service_unavailable' ? 'Assistant unavailable' : 'Conflicting Sources'}
                               </span>
                             )}
                             <span className="rounded-full bg-[#F4F3EF] px-2.5 py-0.5 text-[11px] text-[#57534E]">
@@ -442,9 +461,10 @@ export function StudentWorkspace() {
 
                                 <button
                                   type="button"
+                                  disabled={!services.some(s => s.id === turn.response!.matched_representatives[0].service_id && s.accepts_requests)}
                                   onClick={() =>
                                     setDraftTarget({
-                                      summary: `Student question: ${turn.question}\n\nGuidance summary: ${turn.response!.chat.answer}`,
+                                      summary: turn.question,
                                       serviceId:
                                         turn.response!.matched_representatives[0].service_id,
                                     })
@@ -542,6 +562,7 @@ export function StudentWorkspace() {
               <div className="mt-4 flex-1 space-y-3 overflow-y-auto">
                 <div>
                   <h2 className="text-sm font-semibold text-[#111111]">{activeCitation.title}</h2>
+                  <p role="status" className="mt-2 text-xs">{sourceStatus}</p>
                   {activeCitation.section && (
                     <p className="mt-0.5 text-xs text-[#787774]">
                       Section: {activeCitation.section}
@@ -620,6 +641,7 @@ export function StudentWorkspace() {
 
                   <button
                     type="button"
+                    disabled={!svc.accepts_requests}
                     onClick={() =>
                       setDraftTarget({
                         summary: `Requesting support from ${svc.department_name} (${svc.name}) regarding my current situation.`,
@@ -628,7 +650,7 @@ export function StudentWorkspace() {
                     }
                     className="cg-press mt-4 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-[#111111] text-xs font-medium text-white hover:bg-[#2F3437]"
                   >
-                    Draft Email / Request
+                    {svc.accepts_requests ? 'Draft Email / Request' : 'Directory only'}
                     <ArrowRight className="size-3.5" aria-hidden="true" />
                   </button>
                 </div>
@@ -644,9 +666,9 @@ export function StudentWorkspace() {
           <div className="mx-auto max-w-4xl space-y-4">
             <div>
               <p className="text-[11px] font-medium tracking-wider text-[#2B593F] uppercase">
-                Consent-approved submissions
+                Saved demo requests
               </p>
-              <h1 className="font-editorial mt-1 text-3xl text-[#111111]">Submitted Emails &amp; Requests</h1>
+              <h1 className="font-editorial mt-1 text-3xl text-[#111111]">My Requests</h1>
             </div>
 
             {loadingRequests && (
@@ -748,7 +770,7 @@ export function StudentWorkspace() {
           setRequests((prev) => [created, ...prev])
           setTab('requests')
           setBannerMessage(
-            `Submitted ${created.display_number} to ${created.department_name} (${created.representative?.email ?? ''}).`,
+            `Saved ${created.display_number} for ${created.department_name}. No email was sent.`,
           )
         }}
       />
