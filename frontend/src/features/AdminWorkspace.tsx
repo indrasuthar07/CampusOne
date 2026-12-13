@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
 import {
   AlertTriangle,
   Archive,
@@ -7,10 +6,10 @@ import {
   CheckCircle2,
   Database,
   FileUp,
-  GraduationCap,
   Inbox,
   RefreshCw,
 } from 'lucide-react'
+import { AppShell } from '@/components/AppShell'
 import {
   archiveDocumentVersion,
   fetchAdminDocuments,
@@ -45,8 +44,6 @@ Applications are reviewed within **24 business hours**, and hostel fee holds are
 - **Location:** Student Services Hub, Block A, Room 204 (Mon–Fri, 09:00–17:00)`
 
 export function AdminWorkspace() {
-  const navigate = useNavigate()
-
   const [tab, setTab] = useState<AdminTab>('knowledge')
   const [docs, setDocs] = useState<AdminDocumentItem[]>([])
   const [overview, setOverview] = useState<AdminOverviewResponse | null>(null)
@@ -157,113 +154,77 @@ export function AdminWorkspace() {
     }
   }
 
-  function switchRole(role: 'student' | 'admin') {
-    navigate(role === 'student' ? '/assistant' : '/knowledge-admin')
-  }
+  const sidebarExtra = (
+    <div className="border-t border-[#EAEAEA] pt-4">
+      <div className="mb-1.5 flex items-center justify-between px-3">
+        <span className="text-[10px] font-semibold tracking-wider text-[#9B9A97] uppercase">
+          Admin Operations
+        </span>
+        <button
+          type="button"
+          onClick={refreshAll}
+          disabled={loading}
+          title="Refresh data"
+          className="text-[#57534E] hover:text-[#111111]"
+        >
+          <RefreshCw className={`size-3 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="flex gap-1.5 overflow-x-auto lg:flex-col">
+        <button
+          type="button"
+          onClick={() => setTab('knowledge')}
+          className={`cg-press flex items-center justify-between rounded-md px-3 py-2 text-left text-xs font-medium whitespace-nowrap ${
+            tab === 'knowledge'
+              ? 'bg-[#111111] text-white'
+              : 'text-[#57534E] hover:bg-[#EFECE6] hover:text-[#111111]'
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            <Database className="size-3.5" aria-hidden="true" />
+            Knowledge Base
+          </span>
+          <span
+            className={`ml-2 rounded-full px-1.5 py-0.5 text-[10px] ${
+              tab === 'knowledge' ? 'bg-white/20 text-white' : 'bg-[#EFECE6] text-[#57534E]'
+            }`}
+          >
+            {docs.length}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setTab('visibility')}
+          className={`cg-press flex items-center justify-between rounded-md px-3 py-2 text-left text-xs font-medium whitespace-nowrap ${
+            tab === 'visibility'
+              ? 'bg-[#111111] text-white'
+              : 'text-[#57534E] hover:bg-[#EFECE6] hover:text-[#111111]'
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            <BarChart3 className="size-3.5" aria-hidden="true" />
+            Visibility &amp; Requests
+          </span>
+          <span
+            className={`ml-2 rounded-full px-1.5 py-0.5 text-[10px] ${
+              tab === 'visibility' ? 'bg-white/20 text-white' : 'bg-[#EFECE6] text-[#57534E]'
+            }`}
+          >
+            {overview?.requests.length ?? 0}
+          </span>
+        </button>
+      </div>
+    </div>
+  )
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FBFBFA] text-[#2F3437] lg:h-screen lg:flex-row lg:overflow-hidden">
-      {/* LEFT WORKSPACE SIDEBAR */}
-      <aside className="flex w-full shrink-0 flex-col justify-between border-b border-[#EAEAEA] bg-[#F7F6F3] p-4 lg:w-64 lg:border-r lg:border-b-0">
-        <div className="space-y-5">
-          <div className="flex items-center justify-between px-1">
-            <Link to="/" className="flex items-center gap-2 text-[#111111]">
-              <GraduationCap className="size-5 text-[#2B593F]" aria-hidden="true" />
-              <span className="font-editorial text-xl font-medium">CampusGuide</span>
-            </Link>
-            <button
-              type="button"
-              onClick={refreshAll}
-              disabled={loading}
-              title="Refresh data"
-              className="cg-press rounded-md border border-[#E5E4DF] bg-white p-1.5 text-[#57534E] hover:text-[#111111]"
-            >
-              <RefreshCw
-                className={`size-3.5 ${loading ? 'animate-spin' : ''}`}
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-
-          <nav aria-label="Admin workspace" className="flex gap-1.5 overflow-x-auto lg:flex-col">
-            <button
-              type="button"
-              onClick={() => setTab('knowledge')}
-              className={`cg-press flex items-center justify-between rounded-md px-3 py-2 text-left text-xs font-medium whitespace-nowrap ${
-                tab === 'knowledge'
-                  ? 'bg-white text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-[#EAEAEA]'
-                  : 'text-[#57534E] hover:bg-[#EFECE6] hover:text-[#111111]'
-              }`}
-            >
-              <span className="flex items-center gap-2">
-                <Database className="size-3.5" aria-hidden="true" />
-                Knowledge Base
-              </span>
-              <span className="ml-2 rounded-full bg-[#EFECE6] px-1.5 py-0.5 text-[10px] text-[#57534E]">
-                {docs.length}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setTab('visibility')}
-              className={`cg-press flex items-center justify-between rounded-md px-3 py-2 text-left text-xs font-medium whitespace-nowrap ${
-                tab === 'visibility'
-                  ? 'bg-white text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-[#EAEAEA]'
-                  : 'text-[#57534E] hover:bg-[#EFECE6] hover:text-[#111111]'
-              }`}
-            >
-              <span className="flex items-center gap-2">
-                <BarChart3 className="size-3.5" aria-hidden="true" />
-                Visibility &amp; Requests
-              </span>
-              <span className="ml-2 rounded-full bg-[#EFECE6] px-1.5 py-0.5 text-[10px] text-[#57534E]">
-                {overview?.requests.length ?? 0}
-              </span>
-            </button>
-          </nav>
-        </div>
-
-        {/* Bottom Persona & Role Switcher */}
-        <div className="mt-4 hidden space-y-3 border-t border-[#EAEAEA] pt-4 lg:block">
-          <div className="px-1">
-            <p className="text-xs font-semibold text-[#111111]">CampusGuide Admin</p>
-            <p className="text-[11px] text-[#787774]">Knowledge &amp; Support Ops</p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-1 rounded-lg border border-[#EAEAEA] bg-[#EFECE6] p-1">
-            <button
-              type="button"
-              onClick={() => switchRole('student')}
-              className="cg-press rounded-md px-2 py-1.5 text-[11px] font-medium text-[#57534E] hover:text-[#111111]"
-            >
-              Student
-            </button>
-            <button
-              type="button"
-              onClick={() => switchRole('admin')}
-              className="rounded-md bg-white px-2 py-1.5 text-[11px] font-semibold text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
-            >
-              Admin
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between px-1 text-[11px] text-[#787774]">
-            <Link to="/status" className="hover:text-[#111111] hover:underline">
-              Setup status
-            </Link>
-            <Link to="/login" className="hover:text-[#111111] hover:underline">
-              Staff workflow
-            </Link>
-          </div>
-        </div>
-      </aside>
-
-      {/* MAIN STAGE */}
-      <div className="flex-1 overflow-y-auto px-6 py-8 sm:px-10">
+    <AppShell fullHeight sidebarExtra={sidebarExtra}>
+      <main id="main" className="flex-1 overflow-y-auto px-6 py-8 sm:px-10">
         <div className="mx-auto max-w-5xl space-y-6">
           <div>
-            <p className="text-[11px] font-medium tracking-wider text-[#787774] uppercase">
+            <p className="text-[11px] font-medium tracking-wider text-[#2B593F] uppercase">
               University Administration
             </p>
             <h1 className="font-editorial mt-1 text-3xl text-[#111111]">
@@ -271,7 +232,6 @@ export function AdminWorkspace() {
             </h1>
           </div>
 
-          {/* TAB 1: KNOWLEDGE BASE */}
           {tab === 'knowledge' && (
             <div className="grid gap-6 lg:grid-cols-5">
               <form
@@ -438,7 +398,7 @@ export function AdminWorkspace() {
                 {docs.map((doc) => (
                   <div
                     key={doc.id}
-                    className="rounded-lg border border-[#EAEAEA] bg-white p-4 space-y-3"
+                    className="space-y-3 rounded-lg border border-[#EAEAEA] bg-white p-4"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
@@ -503,7 +463,6 @@ export function AdminWorkspace() {
             </div>
           )}
 
-          {/* TAB 2: VISIBILITY & STUDENT REQUESTS */}
           {tab === 'visibility' && overview && (
             <div className="space-y-6">
               <div className="grid gap-4 md:grid-cols-2">
@@ -590,7 +549,7 @@ export function AdminWorkspace() {
                   return (
                     <article
                       key={req.id}
-                      className="rounded-lg border border-[#EAEAEA] bg-white p-5 space-y-3"
+                      className="space-y-3 rounded-lg border border-[#EAEAEA] bg-white p-5"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
@@ -651,7 +610,7 @@ export function AdminWorkspace() {
                                 [req.id]: { ...edit, reply: e.target.value },
                               }))
                             }
-                            placeholder="Visible in Student My Requests…"
+                            placeholder="Visible in Submitted Emails…"
                             className="mt-1 w-full rounded-md border border-[#E5E4DF] px-2.5 py-1.5 text-xs"
                           />
                         </div>
@@ -690,7 +649,7 @@ export function AdminWorkspace() {
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </main>
+    </AppShell>
   )
 }
