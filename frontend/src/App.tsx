@@ -5,6 +5,7 @@ import { AppShell } from '@/components/AppShell'
 import { PageBoundary } from '@/components/page-boundary'
 import { Button } from '@/components/ui/button'
 import { AdminWorkspace } from '@/features/AdminWorkspace'
+import { PortalAccess, PortalAccounts } from '@/features/PortalAccess'
 import { StudentWorkspace } from '@/features/StudentWorkspace'
 import { checkDbHealth, checkHealth } from '@/lib/api-client'
 import { DemoDashboard, DemoLogin } from './demo-auth'
@@ -27,10 +28,10 @@ function StatusPage() {
       try {
         const db = await checkDbHealth()
         setDbStatus(
-          `Neon Postgres (${db.database}): ${db.tables} tables · pgvector ${db.pgvector ? 'enabled' : 'disabled'}`,
+          `Postgres (${db.database}): ${db.tables} tables · pgvector ${db.pgvector ? 'enabled' : 'disabled'}`,
         )
       } catch {
-        setDbStatus('Neon Postgres: not configured or unreachable')
+        setDbStatus('Postgres: not configured or unreachable')
       }
     } catch {
       setStatus('Unable to reach the API. Start the backend on port 8000 and try again.')
@@ -80,9 +81,8 @@ function HomePage() {
         </h1>
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#57534E]">
           CampusGuide brings fragmented university support together—ask questions in natural
-          language for policy-verified answers with citations and action plans, draft
-          consent-based emails to campus representatives, or walk through the student-to-staff
-          request workflow.
+          language for policy-based answers with citations and action plans, draft
+          emails to campus representatives, and track your support requests.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <Link
@@ -92,7 +92,7 @@ function HomePage() {
             Open AI Support Assistant <ArrowRight size={16} aria-hidden="true" />
           </Link>
           <Link
-            to="/login"
+            to="/demo"
             className="cg-press inline-flex items-center gap-2 rounded-md border border-[#E5E4DF] bg-white px-4 py-2.5 text-xs font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
           >
             Explore the student demo
@@ -114,7 +114,7 @@ function HomePage() {
           <Bot className="size-5 text-[#2B593F]" aria-hidden="true" />
           <h2 className="mt-3 text-sm font-semibold text-[#111111]">AI Support Assistant</h2>
           <p className="mt-1.5 text-xs leading-relaxed text-[#787774]">
-            Hybrid pgvector + keyword RAG with verified citations, action plans, and AI email drafts.
+            Ask a question, read its policy sources and choose your next step.
           </p>
         </Link>
 
@@ -125,18 +125,18 @@ function HomePage() {
           <ShieldCheck className="size-5 text-[#2B593F]" aria-hidden="true" />
           <h2 className="mt-3 text-sm font-semibold text-[#111111]">Knowledge &amp; Ops Admin</h2>
           <p className="mt-1.5 text-xs leading-relaxed text-[#787774]">
-            Upload policies with semantic conflict detection, version superseding, and demand signals.
+            Update policies, review support requests and see common support topics.
           </p>
         </Link>
 
         <Link
-          to="/login"
+          to="/demo"
           className="rounded-lg border border-[#EAEAEA] bg-white p-5 transition hover:border-[#C9C8C3]"
         >
           <Compass className="size-5 text-[#2B593F]" aria-hidden="true" />
-          <h2 className="mt-3 text-sm font-semibold text-[#111111]">Department Workflow</h2>
+          <h2 className="mt-3 text-sm font-semibold text-[#111111]">Campus Services</h2>
           <p className="mt-1.5 text-xs leading-relaxed text-[#787774]">
-            Browse the 6-category directory, guides, and student-to-staff request queues.
+            Find six support categories, with working requests for finance, academics and hostel support.
           </p>
         </Link>
       </div>
@@ -181,8 +181,9 @@ export default function App() {
           </UnifiedPage>
         }
       />
-      <Route path="/assistant" element={<StudentWorkspace />} />
-      <Route path="/knowledge-admin" element={<AdminWorkspace />} />
+      <Route path="/demo" element={<UnifiedPage><PortalAccounts /></UnifiedPage>} />
+      <Route path="/assistant" element={<PortalAccess role="student"><StudentWorkspace /></PortalAccess>} />
+      <Route path="/knowledge-admin" element={<PortalAccess role="admin"><AdminWorkspace /></PortalAccess>} />
       <Route
         path="/status"
         element={

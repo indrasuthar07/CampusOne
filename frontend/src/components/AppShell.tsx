@@ -5,6 +5,7 @@ import {
   Bot,
   Compass,
   GraduationCap,
+  LogIn,
   ShieldCheck,
 } from 'lucide-react'
 import { useDemoAuth } from '@/demo-session'
@@ -55,12 +56,17 @@ export function AppShell({ children, sidebarExtra, fullHeight = false }: AppShel
                   <Bot className="size-3.5 shrink-0" aria-hidden="true" />
                   Support Assistant
                 </NavLink>
-                <NavLink to="/knowledge-admin" className={navClass}>
+                {account === 'admin' && <NavLink to="/knowledge-admin" className={navClass}>
                   <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
                   Knowledge &amp; Ops
-                </NavLink>
+                </NavLink>}
               </div>
             </div>
+
+            <NavLink to="/demo" className={navClass}>
+              <LogIn className="size-3.5" aria-hidden="true" />
+              Switch demo account
+            </NavLink>
 
             {sidebarExtra}
           </nav>

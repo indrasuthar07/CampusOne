@@ -121,7 +121,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return error_response(request, 422, "VALIDATION_ERROR", "Request validation failed.")
 
     app.include_router(health_router)
-    app.include_router(portal_router)
+    if settings.demo_portal_enabled:
+        if settings.app_env == "production":
+            raise ValueError("Demo portal must not be enabled in production")
+        app.include_router(portal_router)
     app.add_middleware(RequestContextMiddleware)
     # CORS wraps error responses as well as successful API responses.
     app.add_middleware(

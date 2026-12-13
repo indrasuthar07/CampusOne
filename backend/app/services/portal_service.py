@@ -1,11 +1,12 @@
 """Database and Gemini services for representatives, specialized requests, and admin visibility."""
 
+import hashlib
 from datetime import UTC, datetime
 from typing import Literal
-from uuid import UUID, uuid4
+from uuid import UUID
 
-from psycopg import Connection
-from pydantic import BaseModel, Field
+from psycopg import Connection, Error
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.config import Settings
 from app.rag.gemini_client import generate_structured
@@ -38,7 +39,12 @@ class ServiceDirectoryItem(BaseModel):
     representative: RepresentativeInfo
 
 
-class EmailDraftRequest(BaseModel):
+class InputModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class EmailDraftRequest(InputModel):
+    manual: bool = False
     summary: str = Field(min_length=3, max_length=6000)
     service_id: UUID | None = None
     student_name: str = Field(default="Maya Patel", min_length=1, max_length=120)
@@ -62,11 +68,10 @@ class _LLMEmailDraft(BaseModel):
     email_body: str = Field(min_length=20, max_length=4000)
 
 
-class SubmitRequestInput(BaseModel):
+class SubmitRequestInput(InputModel):
     service_id: UUID
     title: str = Field(min_length=3, max_length=160)
     description: str = Field(min_length=5, max_length=10000)
-    sensitive: bool = False
 
 
 class RequestMessageItem(BaseModel):
@@ -107,7 +112,8 @@ class PortalRequestItem(BaseModel):
     events: list[RequestTimelineEvent] = Field(default_factory=list)
 
 
-class AdminRequestUpdateInput(BaseModel):
+class AdminRequestUpdateInput(InputModel):
+    expected_revision: int = Field(ge=1)
     status: RequestStatus
     resolution: str | None = Field(default=None, max_length=10000)
     reply_message: str | None = Field(default=None, max_length=10000)
@@ -168,15 +174,15 @@ def list_services_with_reps(conn: Connection) -> list[ServiceDirectoryItem]:
                 dr.id,
                 COALESCE(dr.full_name, d.name),
                 COALESCE(dr.role_title, 'Department Support'),
-                COALESCE(dr.email, 'support@campusguide.edu'),
-                COALESCE(dr.location, 'Student Services Hub'),
+                COALESCE(dr.email, ''),
+                COALESCE(dr.location, 'Not provided'),
                 COALESCE(dr.office_hours, 'Mon–Fri, 09:00–17:00'),
                 COALESCE(dr.phone, '')
             FROM public.services s
             JOIN public.departments d ON d.id = s.department_id
             LEFT JOIN public.department_representatives dr
               ON dr.department_id = d.id AND dr.is_primary = true
-            WHERE s.active = true
+            WHERE s.active = true AND d.active = true
             ORDER BY s.created_at ASC
             """
         )
@@ -212,12 +218,20 @@ def draft_email_request(
     *,
     settings: Settings | None = None,
 ) -> EmailDraftResponse:
-    services = list_services_with_reps(conn)
+    services = [
+        s
+        for s in list_services_with_reps(conn)
+        if s.accepts_requests
+        and s.category in (Category.FINANCE, Category.ACADEMICS, Category.HOSTEL)
+    ]
     if not services:
         raise RuntimeError("No support services are configured")
 
     by_id = {str(s.id): s for s in services}
     selected = by_id.get(str(payload.service_id)) if payload.service_id else None
+
+    if payload.service_id and selected is None:
+        raise ValueError("Choose an available request service from the directory.")
 
     catalog = "\n".join(
         f"- service_id={s.id} | {s.name} ({s.department_name}) | "
@@ -255,19 +269,35 @@ def draft_email_request(
         "Do not invent student ID numbers or claim a request is already approved."
     )
     prompt = (
-        f"Student Name: {payload.student_name}\n"
+        "Student Name: Demo student\n"
         f"Situation / Query Summary:\n{payload.summary}\n\n"
         f"Available Services:\n{catalog}"
     )
 
-    draft = generate_structured(
-        prompt,
-        response_schema=_LLMEmailDraft,
-        system_instruction=system_instruction,
-        temperature=0.2,
-        settings=settings,
-    )
-    chosen = selected or by_id.get(draft.service_id) or services[0]
+    try:
+        if payload.manual:
+            raise ValueError("Manual draft requested")
+        draft = generate_structured(
+            prompt,
+            response_schema=_LLMEmailDraft,
+            system_instruction=system_instruction,
+            temperature=0.2,
+            settings=settings,
+        )
+        chosen = selected or by_id.get(draft.service_id)
+        if chosen is None:
+            raise ValueError("No matching service")
+    except Exception:
+        if selected is None:
+            raise ValueError("Choose a service in the directory to write your request.") from None
+        chosen = selected
+        draft = _LLMEmailDraft(
+            service_id=str(chosen.id),
+            subject=f"Help with {chosen.name}"[:150],
+            email_body=(
+                f"Hello {chosen.department_name},\n\n{payload.summary}\n\nThank you,\nDemo student"
+            ),
+        )
     return EmailDraftResponse(
         service_id=chosen.id,
         service_name=chosen.name,
@@ -283,83 +313,60 @@ def create_student_request(
     conn: Connection,
     payload: SubmitRequestInput,
     *,
+    idempotency_key: UUID,
     owner_id: UUID = DEMO_STUDENT_ID,
 ) -> PortalRequestItem:
     services = {s.id: s for s in list_services_with_reps(conn)}
     service = services.get(payload.service_id)
     if service is None:
         raise KeyError("Service not found")
-
-    request_id = uuid4()
-    rep_id = service.representative.id
-    with conn.cursor() as cur:
-        cur.execute(
-            """
-            INSERT INTO public.support_requests (
-                id, owner_id, service_id, department_id, representative_id,
-                title, description, status, sensitive, revision
+    if not service.accepts_requests or service.category not in (
+        Category.FINANCE,
+        Category.ACADEMICS,
+        Category.HOSTEL,
+    ):
+        raise ValueError("This service is directory-only in the demo.")
+    payload_hash = hashlib.sha256(payload.model_dump_json().encode()).hexdigest()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id FROM public.submit_request(%s, %s, %s, %s, %s, %s)",
+                (
+                    owner_id,
+                    idempotency_key,
+                    payload_hash,
+                    service.id,
+                    payload.title,
+                    payload.description,
+                ),
             )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, 'submitted', %s, 1)
-            RETURNING id, number, created_at, updated_at
-            """,
-            (
-                request_id,
-                owner_id,
-                service.id,
-                service.department_id,
-                rep_id,
-                payload.title.strip(),
-                payload.description.strip(),
-                payload.sensitive or service.category == Category.WELLBEING,
-            ),
-        )
-        row = cur.fetchone()
-        req_id, num, created_at, updated_at = row[0], int(row[1]), row[2], row[3]
-        cur.execute(
-            """
-            INSERT INTO public.request_events (
-                request_id, actor_id, kind, visibility, from_status, to_status, request_revision
+            request_id = cur.fetchone()[0]
+            cur.execute(
+                "UPDATE public.support_requests SET representative_id = %s "
+                "WHERE id = %s AND representative_id IS NULL",
+                (service.representative.id, request_id),
             )
-            VALUES (%s, %s, 'submitted', 'public', NULL, 'submitted', 1)
-            """,
-            (req_id, owner_id),
-        )
+    except Error as exc:
+        if exc.sqlstate in ("P0409", "P0422"):
+            raise ValueError(
+                "Request changed or service unavailable. Refresh and try again."
+            ) from None
+        raise
+    result = _fetch_requests(conn, owner_id=owner_id, request_id=request_id)[0]
     conn.commit()
-    year = created_at.astimezone(UTC).year
-    return PortalRequestItem(
-        id=req_id,
-        display_number=f"CG-{year}-{num:04d}",
-        service_id=service.id,
-        service_name=service.name,
-        department_id=service.department_id,
-        department_name=service.department_name,
-        representative=service.representative,
-        student_name="Maya Patel (1st-Year Undergrad)",
-        title=payload.title.strip(),
-        description=payload.description.strip(),
-        status=RequestStatus.SUBMITTED,
-        sensitive=payload.sensitive or service.category == Category.WELLBEING,
-        resolution=None,
-        revision=1,
-        created_at=created_at,
-        updated_at=updated_at,
-        messages=[],
-        events=[
-            RequestTimelineEvent(
-                id=uuid4(),
-                kind="submitted",
-                from_status=None,
-                to_status="submitted",
-                request_revision=1,
-                created_at=created_at,
-            )
-        ],
-    )
+    return result
 
 
-def _fetch_requests(conn: Connection, *, owner_id: UUID | None = None) -> list[PortalRequestItem]:
-    where = "WHERE sr.owner_id = %s" if owner_id else ""
+def _fetch_requests(
+    conn: Connection, *, owner_id: UUID | None = None, request_id: UUID | None = None
+) -> list[PortalRequestItem]:
+    where = "WHERE sr.sensitive = false"
+    if owner_id:
+        where += " AND sr.owner_id = %s"
     params = (owner_id,) if owner_id else ()
+    if request_id:
+        where += " AND sr.id = %s"
+        params += (request_id,)
     with conn.cursor() as cur:
         cur.execute(
             f"""
@@ -523,13 +530,14 @@ def list_admin_overview(conn: Connection) -> AdminOverviewResponse:
         cur.execute(
             """
             SELECT
-                topic_label,
+                COALESCE(initcap(replace(category::text, '_', ' ')), 'Uncovered query'),
                 category::text,
                 COUNT(*) AS total_queries,
                 COUNT(*) FILTER (WHERE outcome <> 'answered') AS unanswered_count,
                 MAX(created_at) AS last_seen
             FROM public.support_topic_signals
-            GROUP BY topic_label, category
+            WHERE created_at >= now() - interval '7 days'
+            GROUP BY category
             ORDER BY total_queries DESC, last_seen DESC
             LIMIT 12
             """
@@ -568,19 +576,40 @@ def update_admin_request(
     with conn.cursor() as cur:
         cur.execute(
             "SELECT status::text, revision, resolution "
-            "FROM public.support_requests WHERE id = %s FOR UPDATE",
+            "FROM public.support_requests WHERE id = %s AND sensitive = false FOR UPDATE",
             (request_id,),
         )
         row = cur.fetchone()
         if not row:
             raise KeyError("Request not found")
         current_status, current_rev, existing_resolution = row[0], int(row[1]), row[2]
+        if payload.expected_revision != current_rev:
+            raise ValueError("This request changed. Refresh before saving again.")
+        transitions = {
+            "submitted": {"in_progress", "waiting_on_student", "resolved", "cancelled"},
+            "in_progress": {"waiting_on_student", "resolved", "cancelled"},
+            "waiting_on_student": {"in_progress", "resolved", "cancelled"},
+            "resolved": {"in_progress", "closed"},
+            "closed": set(),
+            "cancelled": set(),
+        }
+        if current_status in ("closed", "cancelled"):
+            raise ValueError("This request is finished.")
+        if (
+            payload.status.value != current_status
+            and payload.status.value not in transitions[current_status]
+        ):
+            raise ValueError("That status change is not available.")
+        if payload.status.value == current_status and not payload.reply_message:
+            raise ValueError("Add a reply or change the status.")
         next_rev = current_rev + 1
         next_resolution = (
             payload.resolution.strip()
             if payload.resolution and payload.resolution.strip()
             else existing_resolution
         )
+        if payload.status not in (RequestStatus.RESOLVED, RequestStatus.CLOSED):
+            next_resolution = None
         cur.execute(
             """
             UPDATE public.support_requests
@@ -636,7 +665,7 @@ def update_admin_request(
                 (request_id, actor_id, msg_rev),
             )
     conn.commit()
-    items = _fetch_requests(conn, owner_id=None)
+    items = _fetch_requests(conn, request_id=request_id)
     for item in items:
         if item.id == request_id:
             return item
@@ -707,6 +736,7 @@ def list_admin_documents(conn: Connection) -> list[AdminDocumentItem]:
 
 def archive_document_version(conn: Connection, document_id: UUID, version_id: UUID) -> None:
     with conn.cursor() as cur:
+        cur.execute("SELECT id FROM public.documents WHERE id = %s FOR UPDATE", (document_id,))
         cur.execute(
             """
             UPDATE public.document_versions

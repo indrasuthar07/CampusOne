@@ -200,11 +200,19 @@ export interface IngestResponse {
   conflicts: ConflictCandidate[]
 }
 
+function demoHeaders(): Record<string, string> {
+  const account = sessionStorage.getItem('campusguide-demo-account')
+  return account ? { Authorization: `Bearer demo-${account}` } : {}
+}
+
 async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${apiBaseUrl}${path}`, {
+    signal: AbortSignal.timeout(90000),
+    cache: 'no-store',
     ...init,
     headers: {
       'Content-Type': 'application/json',
+      ...demoHeaders(),
       ...(init?.headers ?? {}),
     },
   })
@@ -260,6 +268,7 @@ export function sendChatQuery(
 }
 
 export function createEmailDraft(payload: {
+  manual?: boolean
   summary: string
   service_id?: string | null
   language?: LanguageCode
@@ -274,10 +283,10 @@ export function submitStudentRequest(payload: {
   service_id: string
   title: string
   description: string
-  sensitive?: boolean
-}): Promise<PortalRequestItem> {
+}, idempotencyKey: string): Promise<PortalRequestItem> {
   return apiJson('/api/v1/portal/requests', {
     method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey },
     body: JSON.stringify(payload),
   })
 }
@@ -292,7 +301,7 @@ export function fetchAdminOverview(): Promise<AdminOverviewResponse> {
 
 export function updateAdminRequest(
   requestId: string,
-  payload: { status: RequestStatus; resolution?: string; reply_message?: string },
+  payload: { expected_revision: number; status: RequestStatus; resolution?: string; reply_message?: string },
 ): Promise<PortalRequestItem> {
   return apiJson(`/api/v1/portal/admin/requests/${requestId}`, {
     method: 'PATCH',
@@ -308,6 +317,8 @@ export async function ingestAdminDocument(formData: FormData): Promise<IngestRes
   const response = await fetch(`${apiBaseUrl}/api/v1/portal/admin/documents/ingest`, {
     method: 'POST',
     body: formData,
+    headers: demoHeaders(),
+    signal: AbortSignal.timeout(120000),
   })
   if (!response.ok) {
     let message = `Upload failed (${response.status})`
@@ -329,4 +340,8 @@ export function archiveDocumentVersion(
   return apiJson(`/api/v1/portal/admin/documents/${documentId}/versions/${versionId}/archive`, {
     method: 'POST',
   })
+}
+
+export function fetchSourceStatus(versionId: string): Promise<{ state: string; current: boolean }> {
+  return apiJson(`/api/v1/portal/sources/${versionId}`)
 }

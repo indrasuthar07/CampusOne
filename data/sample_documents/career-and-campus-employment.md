@@ -12,5 +12,5 @@ Students needing regular income may apply for **On-Campus Work-Study roles** (Li
 - **Unpaid Internship Micro-Stipend:** Up to **$400** travel/equipment support for verified community or research internships.
 
 - **Representative:** Sana Kapoor, Career & Student Employment Advisor  
-- **Email:** careers@campusguide.edu  
+- **Email:** careers@campusguide.example  
 - **Location:** Innovation Wing, Level 2, Desk 14 (Mon–Fri, 10:00–17:00)

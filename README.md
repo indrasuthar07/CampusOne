@@ -1,97 +1,83 @@
-# CampusOne (CampusGuide)
+# CampusGuide
 
-**One campus. One place for support.**
+A student support demo built with React, FastAPI, PostgreSQL and Gemini.
+Students ask policy questions, inspect sources and save reviewed requests.
+Admins update policies and see requests and support topics.
 
-CampusGuide is a university support portal built with **React**, **FastAPI**, **PostgreSQL (`pgvector` + `tsvector`)**, and **Gemini**. It combines two complementary workflows:
+Use fictional data only. Student/Admin selection is a demo, not secure sign-in.
+Saving a request does not send email. ServiceNow is not connected.
 
-1. **AI Support Assistant & Dynamic Knowledge Portal (`/assistant` & `/knowledge-admin`):**
-   - **Hybrid RAG with verifiable citations:** `pgvector` + PostgreSQL `tsvector` full-text search (RRF) with `gemini-2.5-flash` structured outputs, inspectable policy excerpts, `insufficient_evidence` abstention, and multilingual replies (`English`, `हिन्दी`, `Hinglish`).
-   - **Department Representatives & Consent-Based Email/Request Drafting:** Directory of 6 campus support offices with representative email, room location, and office hours. AI drafts an editable request/email that students can copy, open in mail, or submit & track (`CG-YYYY-NNNN`).
-   - **Dynamic Knowledge Base & Metadata Visibility (Admin):** Upload `.md`/`.txt`/`.pdf` or paste policies with slug-based version superseding, semantic conflict detection ($\ge 0.88$ cosine similarity), validity expiry, and metadata-only demand signals (`support_topic_signals`).
-2. **Classic Directory & Multi-Department Staff Request Workflow (`/login`, `/student/*`, `/staff/*`):**
-   - Demo service directory, static reading guides, and student-to-staff atomic request queues (`submitted -> in_progress -> waiting_on_student -> resolved -> closed`) backed by SQL functions in [202612120005_request_workflow.sql](supabase/migrations/202612120005_request_workflow.sql).
+## Run
 
-> **Demo boundary:** Both portals use demo/fictional identities rather than production SSO/JWT auth. Do not enter real student personal data.
-
----
-
-## Run Locally
-
-You need **Node.js 24.x** and **[uv](https://docs.astral.sh/uv/getting-started/installation/)**.
-
-### Option A — AI Assistant + Neon (`pgvector` + Gemini)
-
-Set `backend/.env`:
-
-```env
-APP_ENV=development
-CORS_ORIGINS=["http://localhost:5173","http://localhost:4173"]
-GEMINI_API_KEY=your_gemini_api_key
-DATABASE_URL=postgresql://...your_neon_pooled_url...
-DATABASE_URL_UNPOOLED=postgresql://...your_neon_direct_url...
-```
-
-Set `frontend/.env.local`:
-
-```env
-VITE_API_BASE_URL=http://localhost:8000
-```
-
-Sync dependencies, apply migrations & seed the 6 policy documents:
+You need Node 24, uv and Docker Desktop (or a prepared Neon demo database).
+From the project folder:
 
 ```powershell
-cd backend
-uv sync --locked
-cd ..
-uv run --project backend python scripts/apply_neon_schema.py
-uv run --project backend python scripts/seed_knowledge_base.py
-```
-
-Start backend and frontend:
-
-```powershell
-# Terminal 1
-cd backend
-uv run uvicorn app.main:app --reload --port 8000 --no-access-log
-
-# Terminal 2
-cd frontend
-npm ci
-npm run dev
-```
-
-Open [http://localhost:5173](http://localhost:5173):
-- **`/assistant`** — Student AI Support Assistant, Campus Directory, Consent-Based Drafts & My Requests.
-- **`/knowledge-admin`** — Admin Dynamic Knowledge Base (try **Load sample v2 update**) & Visibility Dashboard.
-- **`/status`** — Checks live FastAPI + Neon Postgres + `pgvector` connectivity.
-
-### Option B — Classic Student/Staff Workflow Demo (Docker Postgres)
-
-```powershell
+Copy-Item backend/.env.example backend/.env
+uv sync --project backend --locked
+npm ci --prefix frontend
 uv run --project backend python scripts/demo_database.py
 ```
 
-Set `DEMO_WORKFLOW_ENABLED=true` and `DATABASE_URL=postgresql://postgres@127.0.0.1:54329/campusguide` in `backend/.env`, then visit `/login` to choose Student or Finance/Academic/Hostel Staff.
+If `backend/.env` exists, edit it instead of replacing it.
+Keep `DEMO_PORTAL_ENABLED=true`. Add `GEMINI_API_KEY` there for chat and policy uploads.
+Without a key, the directory, editable drafts and request tracking still work.
 
----
+For Neon, set `DATABASE_URL_POOLED` and `DATABASE_URL_UNPOOLED` in `backend/.env`.
+On a **new, dedicated demo database**, run `scripts/apply_neon_schema.py` instead
+of the Docker command. Do not reset a teammate's shared database.
 
-## Checks
+With Gemini configured, seed the fictional policies once:
 
-From `backend/`:
-
-```sh
-uv run ruff check --config pyproject.toml . ../scripts
-uv run ruff format --check --config pyproject.toml . ../scripts
-uv run pytest -q
-uv run python ../scripts/export_openapi.py --check
+```powershell
+uv run --project backend python scripts/seed_knowledge_base.py
 ```
 
-From `frontend/`:
+Start these in separate terminals:
 
-```sh
+```powershell
+cd backend
+uv run uvicorn app.main:app --reload --port 8000 --no-access-log
+```
+
+```powershell
+cd frontend
+npm run dev
+```
+
+Open http://localhost:5173/demo. Choose **Student** or **Admin**.
+Finance, academics and hostel accept requests; the other three categories are directory previews.
+Older staff screens remain at `/login` for regression tests, outside the presentation flow.
+
+## Rehearse
+
+1. Open `/status` and check the API and database.
+2. As Student, ask about hostel fee support. Open a policy source.
+3. Review a draft, edit it, save it and check its tracking number. No email is sent.
+4. Switch to Admin. Show the saved request and last-seven-day topic counts.
+5. Load the sample v2 policy. Review the similar-policy warning and select the policy to replace.
+6. Switch back to Student and ask again. Check the new version and changed deferral period.
+
+Use a dedicated rehearsal database. Publishing v2 changes future answers.
+Similarity is not a verified contradiction or an accuracy percentage.
+Confirm the official time limit and whether native ServiceNow is required.
+
+## Check
+
+```powershell
+cd backend
+uv run ruff check . ../scripts
+uv run ruff format --check . ../scripts
+uv run pytest -q
+uv run python ../scripts/export_openapi.py --check
+cd ../frontend
 npm run lint
 npm run typecheck
 npm run build
+npm run test:e2e
 ```
 
-Database migrations & checks: [supabase/README.md](supabase/README.md) · Design contracts: [contracts/README.md](contracts/README.md) · v2 Roadmap: [implementation-plan-v2.md](implementation-plan-v2.md).
+Docker must be running for database and browser tests. They use disposable databases.
+For live AI review, run `uv run --project backend python scripts/evaluate_presentation.py`
+from the project folder. Results go into ignored `docs/`. Compare them with
+`data/evaluation/presentation.json` before claiming the AI demo is ready.

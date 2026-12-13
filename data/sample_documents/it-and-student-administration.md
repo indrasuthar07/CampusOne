@@ -12,5 +12,5 @@
 Students locked out of their campus email or LMS account can get immediate identity-verified MFA resets at Central Library Tech Desk 1 (bring government or student photo ID).
 
 - **Representative:** Vikram Rao, Student Records & IT Helpdesk Lead  
-- **Email:** helpdesk@campusguide.edu  
+- **Email:** helpdesk@campusguide.example  
 - **Location:** Central Library Concourse, Tech Desk 1 (Mon–Sat, 08:30–20:00)

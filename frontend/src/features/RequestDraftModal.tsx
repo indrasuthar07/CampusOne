@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Copy, Mail, MapPin, Send, ShieldAlert, X } from 'lucide-react'
 import {
   createEmailDraft,
@@ -25,17 +25,20 @@ export function RequestDraftModal({
   onClose,
   onSubmitted,
 }: RequestDraftModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const submission = useRef({ key: crypto.randomUUID(), payload: '' })
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [draft, setDraft] = useState<EmailDraftResponse | null>(null)
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
+  const [manual, setManual] = useState(false)
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     if (!open) return
     let cancelled = false
-    createEmailDraft({ summary, service_id: serviceId, language })
+    createEmailDraft({ summary, service_id: serviceId, language, manual })
       .then((res) => {
         if (cancelled) return
         setError(null)
@@ -52,7 +55,14 @@ export function RequestDraftModal({
       setDraft(null)
       setError(null)
     }
-  }, [open, summary, serviceId, language])
+  }, [open, summary, serviceId, language, manual])
+
+  useEffect(() => {
+    if (!open) return
+    const previous = document.activeElement as HTMLElement | null
+    dialogRef.current?.querySelector<HTMLButtonElement>('button')?.focus()
+    return () => previous?.focus()
+  }, [open])
 
   if (!open) return null
 
@@ -61,7 +71,10 @@ export function RequestDraftModal({
   async function handleCopy() {
     if (!draft) return
     const text = `To: ${draft.representative.email}\nSubject: ${subject}\n\n${body}`
-    await navigator.clipboard.writeText(text)
+    try { await navigator.clipboard.writeText(text) } catch {
+      setError('Copy failed. Select and copy the subject and message below.')
+      return
+    }
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
@@ -76,11 +89,15 @@ export function RequestDraftModal({
     setSubmitting(true)
     setError(null)
     try {
+      const signature = JSON.stringify([draft.service_id, subject.trim(), body.trim()])
+      if (submission.current.payload !== signature) {
+        submission.current = { key: crypto.randomUUID(), payload: signature }
+      }
       const created = await submitStudentRequest({
         service_id: draft.service_id,
         title: subject.trim(),
         description: body.trim(),
-      })
+      }, submission.current.key)
       onSubmitted(created)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to submit request.')
@@ -92,6 +109,15 @@ export function RequestDraftModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4"
+      ref={dialogRef}
+      onKeyDown={event => {
+        if (event.key === 'Escape' && !submitting) onClose()
+        if (event.key !== 'Tab') return
+        const items = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input, textarea') ?? [])
+        const first = items[0], last = items.at(-1)
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
+        if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
+      }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="draft-modal-title"
@@ -100,14 +126,15 @@ export function RequestDraftModal({
         <div className="flex items-start justify-between gap-4 border-b border-[#EAEAEA] pb-3.5">
           <div>
             <p className="text-[11px] font-medium tracking-wider text-[#2B593F] uppercase">
-              Consent-based specialized request
+              Review your request
             </p>
             <h2 id="draft-modal-title" className="font-editorial mt-0.5 text-xl text-[#111111] sm:text-2xl">
-              Review &amp; send to campus office
+              Review your support request
             </h2>
           </div>
           <button
             type="button"
+            disabled={submitting}
             onClick={onClose}
             aria-label="Close draft dialog"
             className="cg-press rounded-md p-1.5 text-[#787774] hover:bg-[#F7F6F3] hover:text-[#111111]"
@@ -119,10 +146,11 @@ export function RequestDraftModal({
         <div className="mt-3 flex items-start gap-2.5 rounded-lg border border-[#EFE2B8] bg-[#FBF3DB] p-3 text-xs leading-relaxed text-[#6E4900]">
           <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <p>
-            <strong>You stay in control.</strong> CampusGuide drafted this from your conversation,
-            but nothing is submitted or emailed until you edit and confirm below.
+            <strong>You stay in control.</strong> Saving creates a demo tracking record; it does not send email. Copy or open the draft separately. All contacts are fictional.
           </p>
         </div>
+
+        {serviceId && !manual && <button type="button" className="mt-4 text-sm underline" onClick={() => setManual(true)}>Write it myself without AI</button>}
 
         {loading && (
           <div className="mt-4 rounded-lg border border-[#EAEAEA] bg-[#FBFBFA] p-5 text-sm text-[#787774]">
@@ -213,12 +241,12 @@ export function RequestDraftModal({
 
               <button
                 type="button"
-                disabled={submitting || !subject.trim() || !body.trim()}
+                disabled={submitting || subject.trim().length < 3 || body.trim().length < 5}
                 onClick={handleSubmit}
                 className="cg-press inline-flex h-9 items-center gap-2 rounded-md bg-[#111111] px-4 text-xs font-medium text-white hover:bg-[#2F3437] disabled:opacity-40"
               >
                 <Send className="size-3.5" aria-hidden="true" />
-                {submitting ? 'Submitting…' : 'Submit & Track Request'}
+                {submitting ? 'Submitting…' : 'Save & Track Request'}
               </button>
             </div>
           </div>
