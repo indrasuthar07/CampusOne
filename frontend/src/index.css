@@ -6,8 +6,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    --font-heading: 'Newsreader', Georgia, serif;
-    --font-serif: 'Newsreader', Georgia, serif;
+    --font-heading: 'Georgia', 'Times New Roman', serif;
+    --font-serif: 'Georgia', 'Times New Roman', serif;
     --font-sans: 'Geist Variable', -apple-system, BlinkMacSystemFont, sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
