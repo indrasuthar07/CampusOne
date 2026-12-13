@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
+from app.config import Settings
 from app.contract import build_openapi
 from app.main import create_app
 from app.schemas.contracts import (
@@ -140,7 +141,9 @@ def test_contract_auth_errors_pagination_and_upload():
 
 
 def test_live_portal_routes_are_mounted():
-    with TestClient(create_app()) as client:
+    with TestClient(
+        create_app(Settings(_env_file=None, app_env="test", demo_portal_enabled=True))
+    ) as client:
         assert client.get("/api/v1/services").status_code == 404
         paths = client.get("/openapi.json").json()["paths"]
         assert "/api/v1/services" not in paths

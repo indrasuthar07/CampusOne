@@ -102,6 +102,7 @@ def hybrid_retrieve(
                 JOIN public.document_versions dv ON dv.id = dc.version_id
                 JOIN public.documents d ON d.id = dv.document_id
                 WHERE dv.state = 'published'
+                  AND d.current_version_id = dv.id AND d.audience = 'all'
                   AND dv.valid_from <= now()
                   AND (dv.valid_until IS NULL OR dv.valid_until > now())
             ),
@@ -189,7 +190,7 @@ def _load_services_and_reps(conn: Connection) -> list[MatchedRepresentative]:
                 dr.id,
                 COALESCE(dr.full_name, d.name),
                 COALESCE(dr.role_title, 'Support Office'),
-                COALESCE(dr.email, 'support@campusguide.edu'),
+                COALESCE(dr.email, ''),
                 COALESCE(dr.location, 'Student Services Hub'),
                 COALESCE(dr.office_hours, 'Mon–Fri, 09:00–17:00'),
                 COALESCE(dr.phone, '')
@@ -197,7 +198,7 @@ def _load_services_and_reps(conn: Connection) -> list[MatchedRepresentative]:
             JOIN public.departments d ON d.id = s.department_id
             LEFT JOIN public.department_representatives dr
               ON dr.department_id = d.id AND dr.is_primary = true
-            WHERE s.active = true
+            WHERE s.active = true AND d.active = true
             ORDER BY s.created_at ASC
             """
         )
@@ -227,7 +228,10 @@ def answer_student_question(
     settings: Settings | None = None,
 ) -> EnrichedChatResponse:
     """Run hybrid RAG, verify citations against Neon chunks, and record metadata signal."""
-    chunks = hybrid_retrieve(conn, question=payload.question, top_k=6, settings=settings)
+    try:
+        chunks = hybrid_retrieve(conn, question=payload.question, top_k=6, settings=settings)
+    except Exception:
+        return unavailable_answer()
     services = _load_services_and_reps(conn)
     service_by_id = {str(s.service_id): s for s in services}
 
@@ -251,7 +255,7 @@ def answer_student_question(
             topic_label="Uncovered Query",
             primary_category=None,
             needs_human_support=True,
-            matched_representatives=services[:2],
+            matched_representatives=[],
         )
 
     evidence_block = "\n\n".join(
@@ -294,13 +298,16 @@ def answer_student_question(
         f"Available support services:\n{services_block}"
     )
 
-    llm_out = generate_structured(
-        prompt,
-        response_schema=_LLMChatOutput,
-        system_instruction=system_instruction,
-        temperature=0.15,
-        settings=settings,
-    )
+    try:
+        llm_out = generate_structured(
+            prompt,
+            response_schema=_LLMChatOutput,
+            system_instruction=system_instruction,
+            temperature=0.15,
+            settings=settings,
+        )
+    except Exception:
+        return unavailable_answer()
 
     chunk_by_ref = {c.ref: c for c in chunks}
     valid_refs = [ref for ref in dict.fromkeys(llm_out.cited_refs) if ref in chunk_by_ref]
@@ -383,6 +390,25 @@ def _record_topic_signal(
             INSERT INTO public.support_topic_signals (category, topic_label, outcome)
             VALUES (%s::public.service_category, %s, %s)
             """,
-            (category, topic_label[:120], outcome),
+            (
+                category,
+                category.replace("_", " ").title() if category else "Uncovered query",
+                outcome,
+            ),
         )
     conn.commit()
+
+
+def unavailable_answer() -> EnrichedChatResponse:
+    return EnrichedChatResponse(
+        chat=ChatAnswer(
+            answer_id=uuid4(),
+            outcome="service_unavailable",
+            answer="The assistant is unavailable. Open the service directory to write a request.",
+            citations=[],
+            next_steps=[],
+            recommended_service_ids=[],
+        ),
+        topic_label="Assistant unavailable",
+        needs_human_support=True,
+    )
