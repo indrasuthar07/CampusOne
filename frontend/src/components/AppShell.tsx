@@ -3,7 +3,6 @@ import { Link, NavLink } from 'react-router'
 import {
   Activity,
   Bot,
-  Compass,
   GraduationCap,
   LogIn,
   ShieldCheck,
@@ -56,33 +55,17 @@ export function AppShell({ children, sidebarExtra, fullHeight = false }: AppShel
                   <Bot className="size-3.5 shrink-0" aria-hidden="true" />
                   Support Assistant
                 </NavLink>
-                <NavLink to="/knowledge-admin" className={navClass}>
+                {account === 'admin' && <NavLink to="/knowledge-admin" className={navClass}>
                   <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
                   Knowledge &amp; Ops
-                </NavLink>
+                </NavLink>}
               </div>
             </div>
 
-            <div>
-              <p className="mb-1.5 hidden px-3 text-[10px] font-semibold tracking-wider text-[#9B9A97] uppercase lg:block">
-                Department Workflow
-              </p>
-              <div className="flex gap-1.5 overflow-x-auto lg:flex-col">
-                <NavLink
-                  to={account ? `/${account}/dashboard` : '/login'}
-                  className={navClass}
-                >
-                  <Compass className="size-3.5 shrink-0" aria-hidden="true" />
-                  {account ? 'Active Workspace' : 'Service & Staff Demo'}
-                </NavLink>
-                {!account && (
-                  <NavLink to="/login" className={navClass}>
-                    <LogIn className="size-3.5 shrink-0" aria-hidden="true" />
-                    Try demo
-                  </NavLink>
-                )}
-              </div>
-            </div>
+            <NavLink to="/demo" className={navClass}>
+              <LogIn className="size-3.5" aria-hidden="true" />
+              Switch demo account
+            </NavLink>
 
             {sidebarExtra}
           </nav>

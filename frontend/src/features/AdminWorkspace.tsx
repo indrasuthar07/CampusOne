@@ -40,7 +40,7 @@ To help students manage winter living costs, the **Emergency Student Hardship Gr
 ## 3. Fast-Track Review & Contact
 Applications are reviewed within **24 business hours**, and hostel fee holds are suspended automatically upon submission.
 - **Representative:** Priya Nair, Student Financial Aid & Hardship Advisor
-- **Email:** finaid@campusguide.edu
+- **Email:** finaid@campusguide.example
 - **Location:** Student Services Hub, Block A, Room 204 (Mon–Fri, 09:00–17:00)`
 
 export function AdminWorkspace() {
@@ -69,10 +69,20 @@ export function AdminWorkspace() {
       if (cancelled) return
       setDocs(d)
       setOverview(o)
-    })
+    }).catch(() => setIngestFeedback('Unable to load the workspace. Check the API and database, then refresh.'))
     return () => {
       cancelled = true
     }
+  }, [])
+
+  useEffect(() => {
+    const refresh = () => {
+      Promise.all([fetchAdminDocuments(), fetchAdminOverview()]).then(([d, o]) => {
+        setDocs(d); setOverview(o)
+      }).catch(() => setIngestFeedback('Refresh failed. Try the refresh button.'))
+    }
+    window.addEventListener('focus', refresh)
+    return () => window.removeEventListener('focus', refresh)
   }, [])
 
   function refreshAll() {
@@ -82,6 +92,7 @@ export function AdminWorkspace() {
         setDocs(d)
         setOverview(o)
       })
+      .catch(() => setIngestFeedback('Unable to refresh. Your previous results are still shown.'))
       .finally(() => setLoading(false))
   }
 
@@ -98,6 +109,8 @@ export function AdminWorkspace() {
       if (validUntil) form.append('valid_until', new Date(validUntil).toISOString())
       if (options?.supersedeDocumentId) {
         form.append('supersede_document_id', options.supersedeDocumentId)
+        const target = docs.find(d => d.id === options.supersedeDocumentId)
+        if (target) form.append('expected_revision', String(target.revision))
       }
       if (options?.forceCreateSeparate) {
         form.append('force_create_separate', 'true')
@@ -137,6 +150,7 @@ export function AdminWorkspace() {
     setSavingId(reqId)
     try {
       await updateAdminRequest(reqId, {
+        expected_revision: overview!.requests.find(r => r.id === reqId)!.revision,
         status: edit.status,
         resolution: edit.resolution || undefined,
         reply_message: edit.reply || undefined,
@@ -351,7 +365,7 @@ export function AdminWorkspace() {
                           <strong>{conflicts[0].title}</strong> (v
                           {conflicts[0].current_version_number}) has{' '}
                           <strong>{Math.round(conflicts[0].similarity * 100)}%</strong> semantic
-                          overlap. Should this upload supersede it?
+                          similarity, not an accuracy score or proof of a contradiction. Review both policies before replacing one.
                         </p>
                       </div>
                     </div>
@@ -446,7 +460,7 @@ export function AdminWorkspace() {
                             <button
                               type="button"
                               onClick={() =>
-                                void archiveDocumentVersion(doc.id, ver.id).then(refreshAll)
+                                void archiveDocumentVersion(doc.id, ver.id).then(refreshAll).catch(() => setIngestFeedback('Archive failed. Refresh and try again.'))
                               }
                               className="inline-flex items-center gap-1 text-[11px] text-[#787774] hover:text-[#9F2F2D]"
                             >
@@ -472,7 +486,7 @@ export function AdminWorkspace() {
                     Support Demand Signals (Metadata Only)
                   </h2>
                   <p className="mt-1 text-xs text-[#787774]">
-                    Aggregated topic demand and policy gaps—no private student transcripts are
+                    Topics from the last 7 days, grouped by category. No private student transcripts are
                     retained.
                   </p>
                   <div className="mt-4 space-y-2">
@@ -510,7 +524,7 @@ export function AdminWorkspace() {
                 <div className="rounded-lg border border-[#EAEAEA] bg-white p-5">
                   <h2 className="flex items-center gap-2 text-sm font-semibold text-[#111111]">
                     <Inbox className="size-4 text-[#2B593F]" aria-hidden="true" />
-                    Routed Requests by Department
+                    Routed Displayed requests by department
                   </h2>
                   <p className="mt-1 text-xs text-[#787774]">
                     Structured student submissions ready for ServiceNow queue sync in production.
@@ -538,7 +552,7 @@ export function AdminWorkspace() {
 
               <div className="space-y-3">
                 <h2 className="text-sm font-semibold tracking-wider text-[#787774] uppercase">
-                  Logged Student Specialized Requests
+                  Latest 100 student requests (counts cover this list)
                 </h2>
                 {overview.requests.map((req) => {
                   const edit = draftEdits[req.id] ?? {
@@ -610,7 +624,7 @@ export function AdminWorkspace() {
                                 [req.id]: { ...edit, reply: e.target.value },
                               }))
                             }
-                            placeholder="Visible in Submitted Emails…"
+                            placeholder="Visible in My Requests…"
                             className="mt-1 w-full rounded-md border border-[#E5E4DF] px-2.5 py-1.5 text-xs"
                           />
                         </div>

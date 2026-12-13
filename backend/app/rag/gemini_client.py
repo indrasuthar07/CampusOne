@@ -16,7 +16,9 @@ def _client(settings: Settings | None = None) -> genai.Client:
     resolved = settings or Settings()
     if not resolved.gemini_api_key:
         raise RuntimeError("GEMINI_API_KEY is not configured")
-    return genai.Client(api_key=resolved.gemini_api_key)
+    return genai.Client(
+        api_key=resolved.gemini_api_key, http_options=types.HttpOptions(timeout=45000)
+    )
 
 
 def embed_texts(

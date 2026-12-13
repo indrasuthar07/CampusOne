@@ -14,5 +14,5 @@ If a situation prevents study for more than 7 days or affects a scheduled exam, 
 First-year students struggling with course load, missed labs, or academic probation warnings can book a 20-minute **Course Load Review** with the First-Year Academic Lead to discuss dropping a non-core module before the add/drop penalty deadline.
 
 - **Representative:** Dr. Arjun Mehta, First-Year Academic & Extenuating Circumstances Lead  
-- **Email:** academics@campusguide.edu  
+- **Email:** academics@campusguide.example  
 - **Location:** Founders Hall, Ground Floor, Room 108 (Mon–Fri, 09:30–16:30)

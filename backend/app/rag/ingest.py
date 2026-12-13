@@ -77,22 +77,33 @@ def ingest_policy_document(
     valid_until: datetime | None = None,
     supersede_document_id: UUID | None = None,
     force_create_separate: bool = False,
+    expected_revision: int | None = None,
     actor_id: UUID = DEMO_ADMIN_ID,
     settings: Settings | None = None,
 ) -> IngestResult:
     """Chunk, embed, check semantic conflicts, and publish/supersede into Neon pgvector."""
+    now = datetime.now(UTC)
+    if valid_until and (valid_until.tzinfo is None or valid_until <= now):
+        raise ValueError("Expiry must be a future date with a timezone.")
+    if valid_from and (valid_from.tzinfo is None or valid_from > now):
+        raise ValueError("Scheduled publication is not supported in this demo.")
+    if not title.strip() or not raw_bytes.strip():
+        raise ValueError("Provide a title and policy content.")
     chunks = extract_text_and_chunks(raw_bytes, mime_type=mime_type)
     embeddings = embed_texts(
         [c.content for c in chunks],
         task_type="RETRIEVAL_DOCUMENT",
         settings=settings,
     )
+    if not chunks or len(embeddings) != len(chunks):
+        raise ValueError("Could not embed every policy section. Nothing was published.")
     content_hash = hashlib.sha256(raw_bytes).hexdigest()
     now = datetime.now(UTC)
     effective_from = valid_from or now
     derived_slug = slug or slugify(title)
 
     with conn.cursor() as cur:
+        cur.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (derived_slug,))
         target_doc_id: UUID | None = supersede_document_id
 
         # 1. Match by slug if no explicit supersede target was supplied.
@@ -104,6 +115,18 @@ def ingest_policy_document(
             row = cur.fetchone()
             if row:
                 target_doc_id = row[0]
+
+        if target_doc_id is not None:
+            cur.execute(
+                "SELECT revision FROM public.documents WHERE id = %s FOR UPDATE", (target_doc_id,)
+            )
+            target = cur.fetchone()
+            if target is None:
+                raise ValueError("The selected document no longer exists.")
+            if expected_revision != target[0]:
+                raise ValueError(
+                    "Policy changed or replacement not confirmed. Refresh and select it again."
+                )
 
         # 2. Check semantic overlap against active chunks if this looks like a new document.
         if target_doc_id is None and not force_create_separate:
@@ -123,6 +146,8 @@ def ingest_policy_document(
                 JOIN public.document_versions dv ON dv.id = dc.version_id
                 JOIN public.documents d ON d.id = dv.document_id
                 WHERE dv.state = 'published'
+                  AND d.current_version_id = dv.id AND d.audience = 'all'
+                  AND dv.valid_from <= now()
                   AND (dv.valid_until IS NULL OR dv.valid_until > now())
                 GROUP BY d.id, d.title, d.slug, d.category, dv.version_number
                 HAVING MAX(

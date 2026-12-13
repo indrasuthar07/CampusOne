@@ -11,8 +11,8 @@ from demo_database import initialize
 from psycopg import sql
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
-from app.config import Settings  # noqa: E402
-from app.main import create_app  # noqa: E402
+from app.config import Settings
+from app.main import create_app
 
 
 def main():
@@ -29,7 +29,13 @@ def main():
             with psycopg.connect(url, autocommit=True) as connection:
                 initialize(connection)
             settings = Settings(
-                _env_file=None, app_env="test", demo_workflow_enabled=True, database_url=url
+                _env_file=None,
+                app_env="test",
+                demo_workflow_enabled=True,
+                demo_portal_enabled=True,
+                database_url=url,
+                database_url_pooled=None,
+                gemini_api_key=None,
             )
             uvicorn.run(create_app(settings), host="127.0.0.1", port=8000, access_log=False)
         finally:

@@ -40,22 +40,22 @@ insert into public.department_representatives
   (id, department_id, full_name, role_title, email, location, office_hours, phone, is_primary)
 values
 ('30000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001',
- 'Priya Nair', 'Student Financial Aid & Hardship Advisor', 'finaid@campusguide.edu',
+ 'Priya Nair', 'Student Financial Aid & Hardship Advisor', 'finaid@campusguide.example',
  'Student Services Hub, Block A, Room 204', 'Mon–Fri, 09:00–17:00', '+1 (555) 201-4100', true),
 ('30000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000002',
- 'Dr. Arjun Mehta', 'First-Year Academic & Extenuating Circumstances Lead', 'academics@campusguide.edu',
+ 'Dr. Arjun Mehta', 'First-Year Academic & Extenuating Circumstances Lead', 'academics@campusguide.example',
  'Founders Hall, Ground Floor, Room 108', 'Mon–Fri, 09:30–16:30', '+1 (555) 201-4200', true),
 ('30000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000003',
- 'Rohan Kulkarni', 'Residential Life & Hostel Warden', 'hostel.warden@campusguide.edu',
+ 'Rohan Kulkarni', 'Residential Life & Hostel Warden', 'hostel.warden@campusguide.example',
  'North Campus Residences, Warden Office 12', 'Mon–Sat, 08:30–18:00', '+1 (555) 201-4300', true),
 ('30000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000004',
- 'Dr. Elena Vance', 'Wellbeing Triage & Counselling Coordinator', 'wellbeing@campusguide.edu',
- 'Wellness Centre, Cedar Building, Suite 301', 'Mon–Fri, 08:00–19:00 (24/7 crisis line)', '+1 (555) 201-4400', true),
+ 'Dr. Elena Vance', 'Wellbeing Triage & Counselling Coordinator', 'wellbeing@campusguide.example',
+ 'Wellness Centre, Cedar Building, Suite 301', 'Mon–Fri, 08:00–19:00', '+1 (555) 201-4400', true),
 ('30000000-0000-4000-8000-000000000005', '10000000-0000-4000-8000-000000000005',
- 'Sana Kapoor', 'Career & Student Employment Advisor', 'careers@campusguide.edu',
+ 'Sana Kapoor', 'Career & Student Employment Advisor', 'careers@campusguide.example',
  'Innovation Wing, Level 2, Desk 14', 'Mon–Fri, 10:00–17:00', '+1 (555) 201-4500', true),
 ('30000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000006',
- 'Vikram Rao', 'Student Records & IT Helpdesk Lead', 'helpdesk@campusguide.edu',
+ 'Vikram Rao', 'Student Records & IT Helpdesk Lead', 'helpdesk@campusguide.example',
  'Central Library Concourse, Tech Desk 1', 'Mon–Sat, 08:30–20:00', '+1 (555) 201-4600', true)
 on conflict do nothing;
 
