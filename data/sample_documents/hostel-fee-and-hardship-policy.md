@@ -18,5 +18,5 @@ First-year and continuing students facing unexpected rent, hostel fee, food, or 
 ## 3. Fast-Track Review & Contact
 Emergency hardship applications are reviewed within **2 business days**. Urgent hostel-eviction holds are paused immediately while a review is active.  
 - **Representative:** Priya Nair, Student Financial Aid & Hardship Advisor  
-- **Email:** finaid@campusguide.edu  
+- **Email:** finaid@campusguide.example  
 - **Location:** Student Services Hub, Block A, Room 204 (Mon–Fri, 09:00–17:00)

@@ -17,5 +17,5 @@ Students experiencing acute distress, sleep deprivation affecting safety, panic 
 With the student's explicit consent, the Wellbeing Triage Coordinator can issue a confidential **Support Confirmation Note** to the Academic Office or Finance Office so students do not have to repeatedly explain sensitive personal circumstances to multiple departments.
 
 - **Representative:** Dr. Elena Vance, Wellbeing Triage & Counselling Coordinator  
-- **Email:** wellbeing@campusguide.edu  
+- **Email:** wellbeing@campusguide.example  
 - **Location:** Wellness Centre, Cedar Building, Suite 301

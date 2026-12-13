@@ -15,5 +15,5 @@ Students facing sudden off-campus eviction, unsafe living conditions, or delayed
 - **Routine repairs:** Resolved within **48 hours**.
 
 - **Representative:** Rohan Kulkarni, Residential Life & Hostel Warden  
-- **Email:** hostel.warden@campusguide.edu  
+- **Email:** hostel.warden@campusguide.example  
 - **Location:** North Campus Residences, Warden Office 12 (Mon–Sat, 08:30–18:00)
