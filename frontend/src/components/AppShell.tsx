@@ -17,7 +17,7 @@ interface AppShellProps {
 }
 
 export function AppShell({ children, sidebarExtra, fullHeight = false }: AppShellProps) {
-  const { account, select } = useDemoAuth()
+  const { account } = useDemoAuth()
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
     `cg-press flex items-center gap-2 rounded-md px-3 py-2 text-xs font-medium whitespace-nowrap ${
@@ -88,28 +88,22 @@ export function AppShell({ children, sidebarExtra, fullHeight = false }: AppShel
           </nav>
         </div>
 
-        <div className="mt-4 hidden space-y-2.5 border-t border-[#EAEAEA] pt-4 text-[11px] text-[#787774] lg:block">
+        <div className="mt-4 hidden space-y-2 border-t border-[#EAEAEA] pt-4 text-[11px] text-[#787774] lg:block">
           <div className="flex items-center justify-between px-1">
             <Link
               to="/status"
               className="inline-flex items-center gap-1.5 hover:text-[#111111] hover:underline"
             >
               <Activity className="size-3" aria-hidden="true" />
-              Check development setup
+              Setup status
             </Link>
             {account && (
-              <button
-                type="button"
-                onClick={() => select(null)}
-                className="font-medium text-[#2F3437] hover:underline"
-              >
-                Sign out
-              </button>
+              <span className="rounded bg-[#EFECE6] px-1.5 py-0.5 text-[10px] font-medium text-[#57534E]">
+                {account}
+              </span>
             )}
           </div>
-          <p className="px-1 text-[10px] text-[#9B9A97]">
-            CampusGuide Demo University
-          </p>
+          <p className="px-1 text-[10px] text-[#9B9A97]">CampusGuide Demo University</p>
         </div>
       </aside>
 
