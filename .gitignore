@@ -17,3 +17,4 @@ htmlcov/
 .vscode/
 playwright-report/
 test-results/
+.neon

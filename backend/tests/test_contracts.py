@@ -134,7 +134,10 @@ def test_contract_auth_errors_pagination_and_upload():
     assert "multipart/form-data" in upload["requestBody"]["content"]
 
 
-def test_future_routes_are_not_live():
+def test_live_portal_routes_are_mounted():
     with TestClient(create_app()) as client:
-        assert client.get("/api/v1/services").status_code == 404
-        assert "/api/v1/services" not in client.get("/openapi.json").json()["paths"]
+        paths = client.get("/openapi.json").json()["paths"]
+        assert "/api/v1/services" in paths
+        assert "/api/v1/chat" in paths
+        assert "/api/v1/requests" in paths
+        assert "/api/v1/admin/documents/ingest" in paths

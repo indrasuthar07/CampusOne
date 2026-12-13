@@ -1,6 +1,7 @@
 import json
 import logging
 import time
+from contextlib import asynccontextmanager
 from http import HTTPStatus
 from uuid import uuid4
 
@@ -12,7 +13,9 @@ from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.api.health import router as health_router
+from app.api.portal import router as portal_router
 from app.config import Settings
+from app.db import close_pool, init_pool
 from app.schemas.errors import ErrorDetail, ErrorResponse
 
 logger = logging.getLogger("campusguide.requests")
@@ -82,7 +85,17 @@ class RequestContextMiddleware:
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
-    app = FastAPI(title="CampusGuide API", version="0.1.0")
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        if settings.app_env != "test" and settings.db_dsn:
+            init_pool(settings)
+        try:
+            yield
+        finally:
+            close_pool()
+
+    app = FastAPI(title="CampusGuide API", version="0.1.0", lifespan=lifespan)
 
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException) -> JSONResponse:
@@ -101,6 +114,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return error_response(request, 422, "VALIDATION_ERROR", "Request validation failed.")
 
     app.include_router(health_router)
+    app.include_router(portal_router)
     app.add_middleware(RequestContextMiddleware)
     # CORS wraps error responses as well as successful API responses.
     app.add_middleware(
