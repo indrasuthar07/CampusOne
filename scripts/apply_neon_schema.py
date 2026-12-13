@@ -52,6 +52,8 @@ def main() -> None:
 
             print("Applying supabase/seed.sql...")
             cur.execute((ROOT / "supabase/seed.sql").read_text(encoding="utf-8"))
+            print("Applying data/demo_accounts.sql...")
+            cur.execute((ROOT / "data/demo_accounts.sql").read_text(encoding="utf-8"))
         conn.commit()
     print("Neon schema and seed applied successfully.")
 

@@ -20,4 +20,18 @@ insert into public.department_memberships(user_id, department_id) values
 ('30000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000002'),
 ('30000000-0000-4000-8000-000000000005', '10000000-0000-4000-8000-000000000003')
 on conflict do nothing;
+
+-- AI Portal demo identities (Maya Patel student + CampusGuide Admin).
+insert into auth.users (id) values
+('00000000-0000-4000-8000-000000000101'),
+('00000000-0000-4000-8000-000000000102')
+on conflict (id) do nothing;
+insert into public.profiles (id, display_name) values
+('00000000-0000-4000-8000-000000000101', 'Maya Patel (1st-Year Undergrad)'),
+('00000000-0000-4000-8000-000000000102', 'CampusGuide Admin')
+on conflict (id) do nothing;
+insert into public.user_roles (user_id, role) values
+('00000000-0000-4000-8000-000000000101', 'student'),
+('00000000-0000-4000-8000-000000000102', 'admin')
+on conflict do nothing;
 commit;
